@@ -44,7 +44,7 @@ When the instructor asks you to publish an assignment (remove `draft: true`):
 1. Confirm the assignment is named in the correct week in `schedule.mdx` with the correct `Ops N:` prefix and slug.
 2. If named only in prose (because it used to be a draft), propose converting the name to a markdown link in the form `[Ops N: Title](/assignments/<slug>/)`.
 3. Confirm every `prereq_assignment`, `prereq_lectures`, and `prereq_labs` slug in the `ai-summary` block is published. A published assignment that depends on unpublished content is a student-visible break.
-4. Confirm the rubric TSV exists at the path referenced in the MDX's `?raw` import, and that it parses cleanly (`bun run build` succeeds).
+4. Confirm the rubric TSV exists at the path referenced in the MDX's `?raw` import, and that it parses cleanly (`npm run build` succeeds).
 
 Do not edit `schedule.mdx` without stating the proposed change first and getting the instructor's confirmation.
 
@@ -420,7 +420,7 @@ Use `*italics*` sparingly for terms or proper nouns that deserve emphasis. Use `
 After writing or editing, run:
 
 ```bash
-bun run build
+npm run build
 ```
 
 This validates MDX syntax, component imports, and TSV path references. Fix all errors before considering the work complete.
