@@ -12,7 +12,6 @@ The per-term instructor checklist lives in
 [`.github/ISSUE_TEMPLATE/term-setup.md`](.github/ISSUE_TEMPLATE/term-setup.md);
 open a fresh copy of it at the start of each term.
 
-
 ## PDFs
 
 The `scripts/generate-pdfs.sh` helper will retrieve and generate individual PDFs for all lectures, studios, assignments, and practicalities from the live deployment. It will then generate a combined version of all files. To run it, use:

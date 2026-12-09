@@ -351,6 +351,10 @@ A default Kubernetes cluster is not a secure cluster. The API server is reachabl
 The container orchestration lecture introduced RBAC at the level of "roles control what a service account can do." The full model uses four object types that are easy to confuse. A **Role** defines permitted operations (API groups, resources, and verbs: get, list, watch, create, update, delete) within a single namespace. A **ClusterRole** defines the same set of permissions but applies cluster-wide, covering cluster-scoped resources such as nodes, PersistentVolumes, and namespaces themselves. A **RoleBinding** attaches a Role or ClusterRole to a subject (a user, group, or ServiceAccount) within one namespace. A **ClusterRoleBinding** attaches a ClusterRole to a subject across the entire cluster.
 
 ```mermaid title="The RBAC Model in Detail"
+---
+config:
+  layout: dagre
+---
 flowchart LR
     subgraph NS["Namespace-scoped"]
         Role["Role\nverbs on resources within one namespace"]
@@ -424,6 +428,10 @@ Kubernetes Secrets are base64-encoded by default, not encrypted. Base64 is an en
 Encrypting Secrets at rest requires configuring the API server with an `EncryptionConfiguration` manifest. The recommended approach uses the [KMS v2 provider](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/) (stable since Kubernetes 1.29), which implements envelope encryption: a fresh DEK (data encryption key) encrypts each write, and that DEK is itself encrypted by a KEK (key encryption key) stored in an external KMS such as AWS KMS, GCP Cloud KMS, or HashiCorp Vault's Transit engine. The plaintext DEK is never written to disk. A stolen etcd backup is unreadable without access to the external key store.
 
 ```mermaid title="Secrets Encryption at Rest Diagram"
+---
+config:
+  layout: dagre
+---
 flowchart TD
     subgraph KMS["External KMS (AWS KMS / GCP Cloud KMS / Vault Transit)"]
         KEK["KEK - key encryption key\nnever leaves the KMS"]

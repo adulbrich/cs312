@@ -1,14 +1,17 @@
 ---
+
 marp: true
-style: |
-  section h1 {
-    color: #ea580c;
-  }
 paginate: true
+
 # footer: "CS 312: System Administration"
+
 ---
 
 <style>
+    section h1 {
+        color: #ea580c;
+    }
+
     img {
         display: block;
         margin: 0 auto;

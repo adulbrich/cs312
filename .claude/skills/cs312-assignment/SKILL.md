@@ -1,4 +1,5 @@
 ---
+
 name: cs312-assignment
 description: Use when creating or editing assignment files (MDX files in src/content/docs/assignments/) or their rubric TSV files (canvas/assignments/). Enforces the operational-specification structure of CS 312 assignments, including the business narrative framing, dual-deliverable submission format, rubric TSV columns, and progression logic that builds each assignment on the previous one. Always load this skill before writing or editing any assignment file or rubric.
 ---
@@ -58,8 +59,8 @@ Do not edit `schedule.mdx` without stating the proposed change first and getting
 
 ```yaml
 ---
-title: 'Ops N: Assignment Title'
-description: 'One sentence describing the operational challenge the student will solve.'
+title: "Ops N: Assignment Title"
+description: "One sentence describing the operational challenge the student will solve."
 sidebar:
   order: N
 ---
@@ -94,7 +95,7 @@ Immediately after the imports, add a hidden comment listing the LOs this assignm
 
 Directly after the LOs comment, include an `ai-summary` MDX comment. This is a terse, parseable record of what the assignment requires and what it assumes students already have. It is hidden from students but lets other tooling (and other GenAI sessions) verify cross-page alignment without reading the full assignment.
 
-````mdx
+```mdx
 {/* ai-summary
 type: assignment
 slug: <filename without .mdx>
@@ -106,7 +107,7 @@ new_scope: <the new technology or approach this assignment adds, one clause>
 persistent_requirements: <carried-over requirements; semicolon-separated>
 story_beat: <Obsidian Dynamics hook, one clause>
 */}
-````
+```
 
 Rules:
 
@@ -120,7 +121,7 @@ Rules:
 
 **Example** (`minecraft-1-manual-server.mdx`):
 
-````mdx
+```mdx
 {/* ai-summary
 type: assignment
 slug: minecraft-1-manual-server
@@ -132,7 +133,7 @@ new_scope: manual operation of a persistent Linux service on EC2
 persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure
 story_beat: CEO mandates a company Minecraft server with zero budget and one assigned engineer
 */}
-````
+```
 
 ## Section Structure
 
@@ -143,6 +144,7 @@ Every assignment follows this structure in order. Do not skip sections or reorde
 The very first content block (no heading) is a 2-4 sentence business narrative that frames why the work matters. It names a fictional business context, a problem, and stakes. It does not list requirements; it sets the scene.
 
 The narrative should:
+
 - Name the business and the problem (Obsidian Dynamics)
 - Give the student a role and a constraint
 - End with what they are being asked to do (one sentence, no requirements detail)
@@ -152,7 +154,7 @@ The narrative should:
 
 > The CEO of Obsidian Dynamics read an article about "employee engagement" on a cross-country flight and landed with a vision: a company Minecraft server, live by Friday. The IT budget for this initiative is zero dollars. The headcount assigned to it is you. There was no discussion.
 >
-> Your stakeholders do not care *how* it runs; they care that it is reachable, stable, and well-operated. You have one EC2 instance, an SSH key, and whatever dignity you brought to work this morning. Build the server **completely manually** on AWS Academy.
+> Your stakeholders do not care _how_ it runs; they care that it is reachable, stable, and well-operated. You have one EC2 instance, an SSH key, and whatever dignity you brought to work this morning. Build the server **completely manually** on AWS Academy.
 
 **Example from Assignment 3:**
 
@@ -185,6 +187,7 @@ The narrative should acknowledge what the student has already built (the contain
 The constraints section lists hard rules: what platform, what approach is forbidden, what must be documented. These are not suggestions. They carry weight in the rubric.
 
 Recurring constraints across all assignments:
+
 - AWS Academy only
 - Document cost controls (instance size + stop schedule + at least one guardrail)
 - Minimize public exposure (SSH restricted, only required ports open)
@@ -228,6 +231,7 @@ Requirements sections define what the student must build. Lettered subsections (
 Hints are optional but expected in earlier assignments where students are new to the technology. They reduce friction on setup so students can focus on the operational skills the assignment is actually testing.
 
 Hints should:
+
 - Warn about common setup traps specific to the service (Minecraft)
 - Not give away design decisions (those belong to the student)
 
@@ -255,6 +259,7 @@ Every assignment has exactly two deliverables: a PDF and a narrated screen recor
 **Video:** Always max 3 minutes. Always requires MOTD with name or student ID. Always requires timestamps submitted alongside the video (not embedded in the video). Always has exactly 4 timestamped checkpoints. Each checkpoint must be a specific observable action with a specific expected output; it cannot be vague.
 
 **Checkpoint design rules:**
+
 - Checkpoint 1 always establishes the baseline state: AWS console visible, instance running, service responding.
 - Middle checkpoints test the specific skills introduced in this assignment (persistence, automation, orchestration, etc.).
 - The final checkpoint always demonstrates a complete lifecycle or failure-recovery event (reboot and recovery, destroy and rebuild, pod failure and recovery, incident drill).
@@ -296,6 +301,7 @@ The rubric lives in `canvas/assignments/assignment-N-rubrics.tsv`. Create it alo
 The file is tab-separated with no quotes. Row 1 is headers; do not include it in assignment rubrics (Canvas ignores it on import). Each subsequent row is one rubric criterion.
 
 Columns in order:
+
 1. `title_or_outcome_id` — criterion title (short, descriptive, include point value in parens)
 2. `description` — full description of what is being evaluated
 3. `use_range` — always `false` for CS 312 rubrics
@@ -323,12 +329,15 @@ When a criterion has multiple sub-elements, name them explicitly in the descript
 Video checkpoints always use `use_range: false` and 3 tiers (Complete / Partial / Missing). The description names all required visible elements. Each rating tier explains exactly what evidence is needed. The criterion title includes the point value: `Video: [What it proves] (N)`.
 
 **Pattern for Complete:**
+
 > All [N] elements clearly shown: [element 1], [element 2], [element 3].
 
 **Pattern for Partial:**
+
 > [N-1] of [N] elements clearly shown, or one element is ambiguous (e.g., [common issue], [common issue]).
 
 **Pattern for Missing:**
+
 > No credible [checkpoint name] demonstrated.
 
 ### Non-Video Criteria
@@ -348,6 +357,7 @@ Video checkpoints should be worth 40-45% of the base rubric total. Documentation
 Each assignment inherits the previous assignment's operational baseline and adds a new layer of complexity. When writing a new assignment, understand what students already have and what they are being asked to change or add.
 
 **When writing a new assignment:**
+
 1. Confirm exactly what the student has from the previous assignment. Do not re-explain the previous work; reference it as existing baseline.
 2. Identify what changes and what is carried forward unchanged.
 3. Write requirements only for what is new or upgraded. Persistent requirements (cost controls, security posture, documentation quality) are stated once in the appropriate section, not repeated from prior assignments.
@@ -379,6 +389,7 @@ Assignments are written in specification voice: direct, imperative, no hand-hold
 ### Operational Language
 
 Use operational terms without explanation. Students have the lectures and labs for background:
+
 - "defensible engineering decisions"
 - "operator-grade"
 - "another operator could follow without guesswork"
@@ -409,7 +420,7 @@ If you cannot verify quickly, leave `{/* TODO: verify <claim> */}` next to the c
 
 ### No Tutorial Contamination
 
-Do not include step-by-step instructions in assignments. Requirements say *what*, not *how*. If you find yourself writing "First, do X. Then do Y," that belongs in a hint or an activity, not a requirement.
+Do not include step-by-step instructions in assignments. Requirements say _what_, not _how_. If you find yourself writing "First, do X. Then do Y," that belongs in a hint or an activity, not a requirement.
 
 ### Italic and Bold Usage
 

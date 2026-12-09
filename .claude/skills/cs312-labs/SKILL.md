@@ -1,4 +1,5 @@
 ---
+
 name: cs312-labs
 description: Use when creating or editing lab files (MDX files in src/content/docs/labs/). Enforces the how-to-guide structure, Pinnacle Provisions narrative, and question-before-tutorial pattern of CS 312 labs. Always load this skill before writing or editing any lab file.
 ---
@@ -57,7 +58,7 @@ Do not edit `schedule.mdx` without stating the proposed change first and getting
 
 ```yaml
 ---
-title: 'Short, Verb-Phrase Title (Tool or Technique)'
+title: "Short, Verb-Phrase Title (Tool or Technique)"
 description: "Gerald's situation in one or two punchy sentences. Often includes a quote or concrete consequence."
 sidebar:
   order: <number matching the lab's week/sequence>
@@ -100,7 +101,7 @@ This comment is invisible to students but helps the instructor map coverage.
 
 Directly after the LOs comment, include an `ai-summary` MDX comment. This is a terse, parseable record of what the lab does and what it depends on. It is hidden from students but lets other tooling (and other GenAI sessions) verify cross-page alignment without reading the full lab.
 
-````mdx
+```mdx
 {/* ai-summary
 type: lab
 slug: <filename without .mdx>
@@ -112,7 +113,7 @@ prereq_labs: <comma-separated slugs, or empty>
 tool: <the new tool or technique this lab uses, one clause>
 story_beat: <Pinnacle Provisions hook, one clause>
 */}
-````
+```
 
 Rules:
 
@@ -126,7 +127,7 @@ Rules:
 
 **Example** (`manual-web-server-deployment.mdx`):
 
-````mdx
+```mdx
 {/* ai-summary
 type: lab
 slug: manual-web-server-deployment
@@ -138,7 +139,7 @@ prereq_labs: cloud-environment-setup
 tool: manual LAMP stack (Apache + PHP + MariaDB) on two EC2 instances
 story_beat: Gerald wants a WordPress site, daughter picked it, budget is zero
 */}
-````
+```
 
 ### Opening Paragraph (The Story Beat)
 
@@ -232,7 +233,7 @@ N. Get your TA's initials showing [specific, concrete evidence on screen]. *(N p
 
 The tutorial is the how-to portion of the lab. It is organized into `###` subsections, each covering one coherent phase of the task.
 
-```mdx
+````mdx
 ## Tutorial
 
 ### Installing the Tool
@@ -262,7 +263,7 @@ The tutorial is the how-to portion of the lab. It is organized into `###` subsec
 <Steps>
 ...
 </Steps>
-```
+````
 
 **Rules for tutorial sections:**
 
@@ -299,7 +300,7 @@ Always include a `title` attribute. Keep asides short: if it takes more than 3-4
 
 If the lab creates AWS resources that cost money and are not needed by future labs, include a final cleanup section that destroys them:
 
-```mdx
+````mdx
 ### Cleanup
 
 Once your TA has initialed your work, destroy the resources to avoid unnecessary charges:
@@ -315,13 +316,14 @@ Once your TA has initialed your work, destroy the resources to avoid unnecessary
    Type `yes` when prompted.
 
 </Steps>
-```
+````
 
 Only include cleanup if the resources are truly not needed for the next lab. If the next lab builds on this one, do not include a cleanup section.
 
 ### Closing Sentence (Optional)
 
 After the last tutorial section, a single sentence that either:
+
 - Closes the Pinnacle Provisions story ("Gerald was impressed. He asked if you could do the same for the second location."), or
 - Previews what the next lab will build on this one ("The infrastructure you provisioned here is what the next lab will configure.").
 
@@ -332,11 +334,13 @@ One sentence only. Do not use this to summarize what was learned.
 Every lab is a chapter in a running story about Pinnacle Provisions, a restaurant chain owned by Gerald. The narrative is not decoration: it gives students a business context for each technical task, which makes the goal of each lab tangible.
 
 **Running cast:**
+
 - **Gerald**: the owner. Not very technical. Makes requests that turn into your work. Occasionally anxious, sometimes impressed.
 - **Pinnacle Provisions**: a restaurant chain, now multi-location. Grows in complexity as the course progresses.
 - **The student**: the sysadmin/SRE solving the problems.
 
 **Narrative arc across the course:**
+
 - Labs 1-2: Setting up the first location manually (hardware, cloud, web server).
 - Lab 3: Containerizing after the manual setup proves fragile.
 - Lab 4: ECR and S3 for image management and backups.
