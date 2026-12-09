@@ -4,10 +4,7 @@ This repository contains the source code for the CS312 website.
 
 ## Contributing
 
-Course-design and content work is tracked in [issues](https://github.com/adulbrich/cs312/issues),
-organised by area (`area:lectures`, `area:labs`, ...) and by kind of work
-(`type:content`, `type:decision`, ...). The **Next Iteration** milestone holds what is
-committed for the next offering; **Backlog** holds what is wanted but not yet scheduled.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branch, pull request, issue, label and milestone conventions.
 
 Found a typo, a broken link, or an instruction that does not work? Please open an issue.
 
@@ -90,6 +87,7 @@ All commands are run from the root of the project, from a terminal:
 | `npm run preview`         | Preview your build locally, before deploying     |
 | `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
+| `npx biome check .`       | Lint and check formatting                        |
 
 ## Resources
 
