@@ -6,6 +6,8 @@
 
 Commits, branches, PRs and issues credit only the human author and carry no tool attribution.
 
+Technical decisions live in `README.md` or in the code they govern. Skills that offer to create `CONTEXT.md` or `docs/adr/` skip that step here.
+
 ## Agent skills
 
 ### Issue tracker
@@ -15,7 +17,3 @@ GitHub Issues on `adulbrich/cs312`, through the `gh` CLI. See `docs/agents/issue
 ### Triage labels
 
 The five default triage labels, strings unchanged. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
