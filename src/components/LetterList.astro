@@ -1,25 +1,25 @@
 ---
 interface Props {
-  /** 1-based index to start lettering (1 = a, 2 = b, ...) */
-  start?: number;
-  /** Extra classes to apply to the outer <ol> */
-  class?: string;
+	/** 1-based index to start lettering (1 = a, 2 = b, ...) */
+	start?: number;
+	/** Extra classes to apply to the outer <ol> */
+	class?: string;
 }
 
-const { start = 1, class: className = '' } = Astro.props as Props;
+const { start = 1, class: className = "" } = Astro.props as Props;
 
 // Render the default slot to HTML so we can extract <li> items.
-const slotHtml = (await Astro.slots.render('default'))?.trim() ?? '';
+const slotHtml = (await Astro.slots.render("default"))?.trim() ?? "";
 
 // Extract the inner HTML of all <li> elements in the provided slot.
 // This is robust enough for simple markdown-generated lists used in docs.
 let items: string[] | null = null;
 if (slotHtml) {
-  const liRegex = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
-  const matches = [...slotHtml.matchAll(liRegex)];
-  if (matches.length > 0) {
-    items = matches.map((m) => m[1].trim());
-  }
+	const liRegex = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
+	const matches = [...slotHtml.matchAll(liRegex)];
+	if (matches.length > 0) {
+		items = matches.map((m) => m[1].trim());
+	}
 }
 ---
 {items ? (

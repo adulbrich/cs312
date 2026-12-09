@@ -354,7 +354,7 @@ If you cannot verify something quickly, leave `{/* TODO: verify <claim> */}` nex
 After writing or editing, run:
 
 ```bash
-bun run build
+npm run build
 ```
 
 This validates the MDX syntax and catches import errors, broken component usage, and other build-time issues. Fix any errors before considering the work complete.
