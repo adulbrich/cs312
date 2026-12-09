@@ -1,4 +1,5 @@
 ---
+
 name: Term setup
 about: Per-term instructor checklist
 title: "Term setup: [TERM]"

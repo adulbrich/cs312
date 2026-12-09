@@ -1,4 +1,5 @@
 ---
+
 name: cs312-activity
 description: Use when creating or editing activity files (MDX files in src/content/docs/activities/). Enforces the tutorial-style, hands-on, concept-illustrating structure of the CS 312 course. Always load this skill before writing or editing any activity file.
 ---
@@ -104,7 +105,7 @@ Do NOT import `HistoricalNote`, `RubricTable`, or `LabSubmissionNote` in activit
 
 Every activity starts with an `ai-summary` MDX comment immediately after the imports. This is a terse, parseable record of what the activity practices and how it connects to the paired lecture. It is hidden from students but lets other tooling (and other GenAI sessions) verify cross-page alignment without reading the full activity.
 
-````mdx
+```mdx
 {/* ai-summary
 type: activity
 slug: <filename without .mdx>
@@ -114,7 +115,7 @@ practices: <concepts from the paired lecture being practiced; semicolon-separate
 prereq_activities: <comma-separated slugs, or empty>
 output: <what the student produces or sees by the end, one clause>
 */}
-````
+```
 
 Rules:
 
@@ -126,7 +127,7 @@ Rules:
 
 **Example** (`hardware-build-spec.mdx`):
 
-````mdx
+```mdx
 {/* ai-summary
 type: activity
 slug: hardware-build-spec
@@ -136,7 +137,7 @@ practices: socket/chipset/memory compatibility; QVL checking; form factor and ca
 prereq_activities:
 output: a compatible parts list in PCPartPicker matching a chosen scenario
 */}
-````
+```
 
 ## Structure
 
@@ -311,7 +312,7 @@ If present, this is the last section. It is for students who finish early or wan
 
 Use `## Going Further` as the heading.
 
-**Do not write a bare list of documentation links.** That is the format for the lecture notes Resources section. The Going Further section in an activity is different: it tells the student what to *do* next, not just what to read.
+**Do not write a bare list of documentation links.** That is the format for the lecture notes Resources section. The Going Further section in an activity is different: it tells the student what to _do_ next, not just what to read.
 
 Open with 1-2 sentences of prose that acknowledge what the student has accomplished and bridge to the next challenge. Then name one specific next project or tutorial — the closest equivalent to what they just did, one step up in complexity. Think of it as "the Vagrant equivalent": a concrete hands-on thing to build or follow, not a documentation index.
 
@@ -333,13 +334,13 @@ After the prose, you may include 2-4 tool or resource links, but each must be fr
 
 Design activities to fit within 1 hour 20 minutes with instructor explanations between steps. As a rough guide:
 
-| Section type | Time |
-| --- | --- |
-| Intro and What You Will Need | 0 minutes (pre-class) |
-| Setup / installation step | 10-15 minutes |
-| Investigation or configuration section | 10-20 minutes |
-| Instructor pause for discussion | 3-5 minutes |
-| Submittable final step | 5-10 minutes |
+| Section type                           | Time                  |
+| -------------------------------------- | --------------------- |
+| Intro and What You Will Need           | 0 minutes (pre-class) |
+| Setup / installation step              | 10-15 minutes         |
+| Investigation or configuration section | 10-20 minutes         |
+| Instructor pause for discussion        | 3-5 minutes           |
+| Submittable final step                 | 5-10 minutes          |
 
 If a section takes more than 20 minutes, split it. If setup (downloading, installing) is expected to take a long time, note it in "What You Will Need" and ask students to do it before class.
 

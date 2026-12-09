@@ -1,4 +1,5 @@
 ---
+
 name: cs312-lecture-notes
 description: Use when creating or editing lecture notes (MDX files in src/content/docs/lectures/). Enforces the concept-first, prose-heavy, investigation-ready style of the CS 312 course. Always load this skill before writing or editing any lecture file.
 ---
@@ -103,7 +104,7 @@ Do NOT import `ActivityQuestion`, `RubricTable`, or `LabSubmissionNote` in lectu
 
 Every lecture starts with an `ai-summary` MDX comment immediately after the imports. This is a terse, parseable record of what the lecture covers and how it connects to other pages. It is hidden from students but lets other tooling (and other GenAI sessions) verify cross-page alignment without reading the full lecture.
 
-````mdx
+```mdx
 {/* ai-summary
 type: lecture
 slug: <filename without .mdx>
@@ -114,7 +115,7 @@ followup_lectures: <comma-separated slugs, or empty>
 paired_activities: <comma-separated slugs, or empty>
 supports_labs: <comma-separated slugs, or empty>
 */}
-````
+```
 
 Rules:
 
@@ -125,7 +126,7 @@ Rules:
 
 **Example** (`hardware-fundamentals.mdx`):
 
-````mdx
+```mdx
 {/* ai-summary
 type: lecture
 slug: hardware-fundamentals
@@ -136,13 +137,13 @@ followup_lectures: virtualization-basics, linux-server-planning-and-configuratio
 paired_activities: hardware-build-spec
 supports_labs: the-bare-metal
 */}
-````
+```
 
 ## Structure
 
 ### Opening Paragraph (The Problem Statement)
 
-Every lecture begins with one or two paragraphs that establish *why* this topic matters. The opening should:
+Every lecture begins with one or two paragraphs that establish _why_ this topic matters. The opening should:
 
 - Present concrete, relatable problems that a sysadmin or developer would face.
 - Make the student feel the pain of not knowing the material.
