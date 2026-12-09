@@ -4,10 +4,7 @@ This repository contains the source code for the CS312 website.
 
 ## Contributing
 
-Course-design and content work is tracked in [issues](https://github.com/adulbrich/cs312/issues),
-organised by area (`area:lectures`, `area:labs`, ...) and by kind of work
-(`type:content`, `type:decision`, ...). The **Next Iteration** milestone holds what is
-committed for the next offering; **Backlog** holds what is wanted but not yet scheduled.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branch, pull request, issue, label and milestone conventions.
 
 Found a typo, a broken link, or an instruction that does not work? Please open an issue.
 
@@ -32,7 +29,7 @@ To generate slides from marp, use:
 
 ```shell
 cd slides
-bun x @marp-team/marp-cli@latest intro.md --pdf --allow-local-files
+npx @marp-team/marp-cli@latest intro.md --pdf --allow-local-files
 ```
 
 To generate a PDF from a single MD file, use:
@@ -84,12 +81,13 @@ All commands are run from the root of the project, from a terminal:
 
 | Command                   | Action                                           |
 | :------------------------ | :----------------------------------------------- |
-| `bun install`             | Installs dependencies                            |
-| `bun run dev`             | Starts local dev server at `localhost:4321`      |
-| `bun run build`           | Build your production site to `./dist/`          |
-| `bun run preview`         | Preview your build locally, before deploying     |
-| `bun run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `bun run astro -- --help` | Get help using the Astro CLI                     |
+| `npm install`             | Installs dependencies                            |
+| `npm run dev`             | Starts local dev server at `localhost:4321`      |
+| `npm run build`           | Build your production site to `./dist/`          |
+| `npm run preview`         | Preview your build locally, before deploying     |
+| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
+| `npm run astro -- --help` | Get help using the Astro CLI                     |
+| `npx biome check .`       | Lint and check formatting                        |
 
 ## Resources
 

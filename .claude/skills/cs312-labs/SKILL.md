@@ -418,7 +418,7 @@ This orients students who may have missed a lab or restarted their AWS session.
 After writing or editing, run:
 
 ```bash
-bun run build
+npm run build
 ```
 
 This validates MDX syntax and catches import errors, broken component usage, and other build-time issues. Fix any errors before considering the work complete.

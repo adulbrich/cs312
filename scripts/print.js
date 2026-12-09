@@ -1,85 +1,85 @@
 import puppeteer from "puppeteer";
 
 async function printToPDF(url, outputPath) {
-  const generatedAt = new Date();
-  const formattedDate = generatedAt.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+	const generatedAt = new Date();
+	const formattedDate = generatedAt.toLocaleDateString("en-US", {
+		month: "long",
+		day: "numeric",
+		year: "numeric",
+	});
 
-  const START_YEAR = 2023;
-  const endYear = generatedAt.getFullYear();
-  const copyrightYears =
-    endYear === START_YEAR ? `${START_YEAR}` : `${START_YEAR}-${endYear}`;
+	const START_YEAR = 2023;
+	const endYear = generatedAt.getFullYear();
+	const copyrightYears =
+		endYear === START_YEAR ? `${START_YEAR}` : `${START_YEAR}-${endYear}`;
 
-  const browser = await puppeteer.launch({
-    headless: "new",
-  });
+	const browser = await puppeteer.launch({
+		headless: "new",
+	});
 
-  const page = await browser.newPage();
+	const page = await browser.newPage();
 
-  await page.goto(url, {
-    waitUntil: "networkidle2",
-  });
+	await page.goto(url, {
+		waitUntil: "networkidle2",
+	});
 
-  // Wait for Mermaid diagrams to render
-  await page.waitForFunction(
-    () => {
-      // Check if Mermaid has initialized
-      const mermaidDivs = document.querySelectorAll(".mermaid");
-      if (mermaidDivs.length === 0) return true;
+	// Wait for Mermaid diagrams to render
+	await page.waitForFunction(
+		() => {
+			// Check if Mermaid has initialized
+			const mermaidDivs = document.querySelectorAll(".mermaid");
+			if (mermaidDivs.length === 0) return true;
 
-      return Array.from(mermaidDivs).every((div) => {
-        return div.querySelector("svg") !== null;
-      });
-    },
-    {
-      timeout: 30000, // 30 seconds timeout
-    }
-  );
+			return Array.from(mermaidDivs).every((div) => {
+				return div.querySelector("svg") !== null;
+			});
+		},
+		{
+			timeout: 30000, // 30 seconds timeout
+		},
+	);
 
-  // Isolate main content and remove footer within it
-  await page.evaluate(() => {
-    const mainContent =
-      document.querySelector("main") ||
-      document.querySelector(".content") ||
-      document.querySelector('[role="main"]');
+	// Isolate main content and remove footer within it
+	await page.evaluate(() => {
+		const mainContent =
+			document.querySelector("main") ||
+			document.querySelector(".content") ||
+			document.querySelector('[role="main"]');
 
-    if (mainContent) {
-      // Remove any footer elements within main content
-      const footer = mainContent.querySelector("footer");
-      if (footer) {
-        footer.remove();
-      }
+		if (mainContent) {
+			// Remove any footer elements within main content
+			const footer = mainContent.querySelector("footer");
+			if (footer) {
+				footer.remove();
+			}
 
-      // Replace body content with cleaned main content
-      document.body.innerHTML = "";
-      document.body.appendChild(mainContent.cloneNode(true));
+			// Replace body content with cleaned main content
+			document.body.innerHTML = "";
+			document.body.appendChild(mainContent.cloneNode(true));
 
-      // Basic styling
-      document.body.style.margin = "0";
-      document.body.style.padding = "0";
-    }
-  });
+			// Basic styling
+			document.body.style.margin = "0";
+			document.body.style.padding = "0";
+		}
+	});
 
-  // Ensure print CSS (e.g. `@media print`) is applied for PDFs.
-  await page.emulateMediaType("print");
+	// Ensure print CSS (e.g. `@media print`) is applied for PDFs.
+	await page.emulateMediaType("print");
 
-  // Print to PDF
-  await page.pdf({
-    path: outputPath,
-    format: "Letter",
-    // printBackground: true,
-    tagged: true,
-    margin: {
-      top: "70px",
-      bottom: "70px",
-      left: "20px",
-      right: "20px",
-    },
-    displayHeaderFooter: true,
-    headerTemplate: `
+	// Print to PDF
+	await page.pdf({
+		path: outputPath,
+		format: "Letter",
+		// printBackground: true,
+		tagged: true,
+		margin: {
+			top: "70px",
+			bottom: "70px",
+			left: "20px",
+			right: "20px",
+		},
+		displayHeaderFooter: true,
+		headerTemplate: `
             <!DOCTYPE html>
             <html>
             <body>
@@ -107,7 +107,7 @@ async function printToPDF(url, outputPath) {
             </body>
             </html>
         `,
-    footerTemplate: `
+		footerTemplate: `
             <!DOCTYPE html>
             <html>
             <body>
@@ -142,29 +142,29 @@ async function printToPDF(url, outputPath) {
             </body>
             </html>
         `,
-  });
+	});
 
-  await browser.close();
-  console.log(`PDF saved to ${outputPath}`);
+	await browser.close();
+	console.log(`PDF saved to ${outputPath}`);
 }
 
 (async () => {
-  // Get command-line arguments
-  const args = process.argv.slice(2); // Skip node and script path
+	// Get command-line arguments
+	const args = process.argv.slice(2); // Skip node and script path
 
-  // Check if required arguments are provided
-  if (args.length < 2) {
-    console.error("Usage: node script.js <url> <output-file>");
-    console.error("Example: node script.js https://example.com output.pdf");
-    process.exit(1);
-  }
+	// Check if required arguments are provided
+	if (args.length < 2) {
+		console.error("Usage: node script.js <url> <output-file>");
+		console.error("Example: node script.js https://example.com output.pdf");
+		process.exit(1);
+	}
 
-  const [url, outputPath] = args;
+	const [url, outputPath] = args;
 
-  try {
-    await printToPDF(url, outputPath);
-  } catch (error) {
-    console.error("Error generating PDF:", error);
-    process.exit(1);
-  }
+	try {
+		await printToPDF(url, outputPath);
+	} catch (error) {
+		console.error("Error generating PDF:", error);
+		process.exit(1);
+	}
 })();
