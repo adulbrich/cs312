@@ -11,4 +11,3 @@ Every term:
 - [ ] Add TAs to AWS Academy
 - [ ] Add students to AWS Academy
 - [ ] Add TAs to Canvas
-- [ ] Move `version` in `package.json` to the new term with MINOR `0` (format in [`CONTRIBUTING.md`](https://github.com/adulbrich/cs312/blob/main/CONTRIBUTING.md))
