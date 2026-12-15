@@ -1,6 +1,6 @@
 ---
 title: "Measure Error Budget"
-description: "Define a simple SLO, probe and stress-test a personalized Kubernetes service with k6, and compare how much error budget four controlled experiments spend."
+description: "Define a simple SLO, probe and stress-test a personalized Kubernetes service with k6, and compare how much error budget five controlled experiments spend."
 sidebar:
   order: 16
 ---
@@ -13,12 +13,12 @@ type: activity
 slug: sre-practice
 order: 16
 paired_lecture: reliability-engineering
-practices: SLI/SLO and error-budget definition for a user-visible HTTP service; k6 steady-state and ramping stress measurement with thresholds; saturation-knee discovery; single-pod failure under load and bounded blast radius; full replica loss and user-visible budget burn; graceful degradation via NGINX fail-open fallback; failed rollout with rollback and preserved availability; post-experiment steady-state verification
+practices: SLI/SLO and error-budget definition for a user-visible HTTP service; k6 steady-state and ramping stress measurement with thresholds; saturation-knee discovery on a CPU-limited database-backed app; single-pod failure under load and bounded blast radius; full replica loss and user-visible budget burn; graceful degradation via NGINX fail-open fallback with a fast connect timeout; failed rollout with rollback and preserved availability; a fault-injected error rate on one replica spending budget while every Pod stays ready; post-experiment steady-state verification
 prereq_activities: minikube
-output: k6 summaries and kubectl output showing the student's ONID-named frontend and backend services stayed within or spent error budget during a stress ramp and four controlled experiments, then returned to steady state
+output: k6 summaries and kubectl output showing the student's ONID-named frontend and backend services stayed within or spent error budget during a stress ramp and five controlled experiments, then returned to steady state
 */}
 
-This activity puts into practice the concepts from the [Reliability Engineering](/lectures/reliability-engineering/) lecture. You will define a simple SLO for a personalized web service, probe it with k6, ramp the load past the steady state to find where the service breaks, and then repeat a one-minute test across four controlled experiments including a graceful-degradation fallback at the edge. By the end, you will have measured the saturation knee of your service, seen which failures spent error budget, observed how a fail-open fallback changes the user-visible result, and verified that the system returned to steady state.
+This activity puts into practice the concepts from the [Reliability Engineering](/lectures/reliability-engineering/) lecture. You will define a simple SLO for a personalized web service, probe it with k6, ramp the load past the steady state to find where the service breaks, and then repeat a one-minute test across five controlled experiments, including a graceful-degradation fallback at the edge and a deliberate error rate. By the end, you will have measured the saturation knee of your service, seen which failures spent error budget, observed how a fail-open fallback changes the user-visible result, and verified that the system returned to steady state.
 
 ## What You Will Need
 
@@ -31,7 +31,7 @@ This activity puts into practice the concepts from the [Reliability Engineering]
 
 ## Deploy the Test Service
 
-Before you inject any failures, give yourself a small backend service and a tiny front-end NGINX layer. You will port-forward into the front layer, so the local tunnel stays up while the backend Pods fail behind it.
+Before you inject any failures, give yourself a small database-backed backend service and a tiny front-end NGINX layer. You will port-forward into the front layer, so the local tunnel stays up while the backend Pods fail behind it.
 
 <Steps>
 
@@ -59,20 +59,6 @@ Before you inject any failures, give yourself a small backend service and a tiny
 
    ```bash title="Write web.yaml"
    cat <<EOF > web.yaml
-   apiVersion: v1
-   kind: ConfigMap
-   metadata:
-     name: ${ONID}-site
-   data:
-     index.html: |
-       <!doctype html>
-       <html>
-         <body>
-           <h1>${ONID} reliability lab</h1>
-           <p>This page is the steady-state target for k6.</p>
-         </body>
-       </html>
-   ---
    apiVersion: apps/v1
    kind: Deployment
    metadata:
@@ -89,9 +75,16 @@ Before you inject any failures, give yourself a small backend service and a tiny
        spec:
          containers:
            - name: web
-             image: nginx:alpine
+             image: ghcr.io/adulbrich/cs312-todo:v1
              ports:
-               - containerPort: 80
+               - containerPort: 8080
+             env:
+               - name: TITLE
+                 value: "${ONID} reliability lab"
+               - name: SEED
+                 value: demo
+               - name: ALLOW_FAULTS
+                 value: "true"
              resources:
                requests:
                  cpu: "20m"
@@ -101,18 +94,10 @@ Before you inject any failures, give yourself a small backend service and a tiny
                  memory: "64Mi"
              readinessProbe:
                httpGet:
-                 path: /
-                 port: 80
+                 path: /readyz
+                 port: 8080
                initialDelaySeconds: 2
                periodSeconds: 2
-             volumeMounts:
-               - name: site
-                 mountPath: /usr/share/nginx/html/index.html
-                 subPath: index.html
-         volumes:
-           - name: site
-             configMap:
-               name: ${ONID}-site
    ---
    apiVersion: v1
    kind: Service
@@ -123,7 +108,7 @@ Before you inject any failures, give yourself a small backend service and a tiny
        app: ${ONID}-web
      ports:
        - port: 80
-         targetPort: 80
+         targetPort: 8080
    ---
    apiVersion: v1
    kind: ConfigMap
@@ -194,7 +179,7 @@ Before you inject any failures, give yourself a small backend service and a tiny
    EOF
    ```
 
-   The backend Service still load balances across the three web Pods. Each web Pod has a 50 millicore CPU limit so the cluster has a known capacity ceiling instead of "as fast as your laptop can go"; this will matter when you stress-test it shortly. The edge Deployment is the stable front door you will port-forward into. Its one-second upstream timeouts turn a missing backend into quick bad requests instead of one-minute hangs.
+   The backend runs [cs312-todo](https://github.com/adulbrich/cs312-todo), a small To-Do app built for this course. `TITLE` puts your ONID in the page heading, and `SEED=demo` loads five sample tasks, so every page request reads from the app's SQLite database before it renders. The readiness probe hits `/readyz`, which runs a database query. `ALLOW_FAULTS` turns on a fault switch you will use in the last experiment. The backend Service load balances across the three web Pods. Each web Pod has a 50 millicore CPU limit so the cluster has a known capacity ceiling instead of "as fast as your laptop can go"; this will matter when you stress-test it shortly. The edge Deployment is the stable front door you will port-forward into. Its one-second upstream timeouts turn a missing backend into quick bad requests instead of one-minute hangs.
 
    The shape of our deployment is:
 
@@ -244,15 +229,21 @@ Before you inject any failures, give yourself a small backend service and a tiny
    kubectl port-forward service/${ONID}-edge ${FORWARD_PORT}:80 -n reliability-lab
    ```
 
-   Leave this command running. The activity never changes the edge Deployment, so the local tunnel stays up while the backend deployment changes behind it.
+   Leave this command running. The port-forward attaches to one edge Pod, so the local tunnel stays up while the backend Deployment changes behind it. Experiment 3 replaces the edge Pods and tells you when to restart this command.
 
 6. In another terminal, point `curl` at the local URL and verify the steady state:
 
    ```bash title="Test HTTP Response"
-   curl "$TARGET_URL"
+   curl -s "$TARGET_URL" | grep '<h1>'
    ```
 
-   You should see an HTML page whose `<h1>` contains your ONID. At this point the service exists, the readiness probe is green, and the request path is working.
+   You should see the page heading with your ONID:
+
+   ```text title="Expected Output"
+         <h1>your-onid reliability lab</h1>
+   ```
+
+   The full page also lists five demo tasks. At this point the service exists, the readiness probe is green, and the request path is working.
 
 </Steps>
 
@@ -376,48 +367,48 @@ The baseline tells you the service is healthy at 10 requests per second. It does
 
    export const options = {
      scenarios: {
+       rate_25: {
+         executor: 'constant-arrival-rate',
+         rate: 25, timeUnit: '1s', duration: '20s',
+         preAllocatedVUs: 25, maxVUs: 100,
+         startTime: '0s',
+       },
        rate_50: {
          executor: 'constant-arrival-rate',
          rate: 50, timeUnit: '1s', duration: '20s',
          preAllocatedVUs: 50, maxVUs: 200,
-         startTime: '0s',
-       },
-       rate_200: {
-         executor: 'constant-arrival-rate',
-         rate: 200, timeUnit: '1s', duration: '20s',
-         preAllocatedVUs: 100, maxVUs: 500,
          startTime: '25s',
        },
-       rate_500: {
+       rate_75: {
          executor: 'constant-arrival-rate',
-         rate: 500, timeUnit: '1s', duration: '20s',
-         preAllocatedVUs: 200, maxVUs: 1000,
+         rate: 75, timeUnit: '1s', duration: '20s',
+         preAllocatedVUs: 75, maxVUs: 300,
          startTime: '50s',
        },
-       rate_750: {
+       rate_100: {
          executor: 'constant-arrival-rate',
-         rate: 750, timeUnit: '1s', duration: '20s',
-         preAllocatedVUs: 300, maxVUs: 1500,
+         rate: 100, timeUnit: '1s', duration: '20s',
+         preAllocatedVUs: 100, maxVUs: 400,
          startTime: '75s',
        },
-       rate_1000: {
+       rate_150: {
          executor: 'constant-arrival-rate',
-         rate: 1000, timeUnit: '1s', duration: '20s',
-         preAllocatedVUs: 500, maxVUs: 2000,
+         rate: 150, timeUnit: '1s', duration: '20s',
+         preAllocatedVUs: 150, maxVUs: 600,
          startTime: '100s',
        },
      },
      thresholds: {
+       'sli_ok{scenario:rate_25}':              ['rate >= 0.995'],
        'sli_ok{scenario:rate_50}':              ['rate >= 0.995'],
-       'sli_ok{scenario:rate_200}':             ['rate >= 0.995'],
-       'sli_ok{scenario:rate_500}':             ['rate >= 0.995'],
-       'sli_ok{scenario:rate_750}':             ['rate >= 0.995'],
-       'sli_ok{scenario:rate_1000}':            ['rate >= 0.995'],
+       'sli_ok{scenario:rate_75}':              ['rate >= 0.995'],
+       'sli_ok{scenario:rate_100}':             ['rate >= 0.995'],
+       'sli_ok{scenario:rate_150}':             ['rate >= 0.995'],
+       'http_req_duration{scenario:rate_25}':   ['p(95)<300'],
        'http_req_duration{scenario:rate_50}':   ['p(95)<300'],
-       'http_req_duration{scenario:rate_200}':  ['p(95)<300'],
-       'http_req_duration{scenario:rate_500}':  ['p(95)<300'],
-       'http_req_duration{scenario:rate_750}':  ['p(95)<300'],
-       'http_req_duration{scenario:rate_1000}': ['p(95)<300'],
+       'http_req_duration{scenario:rate_75}':   ['p(95)<300'],
+       'http_req_duration{scenario:rate_100}':  ['p(95)<300'],
+       'http_req_duration{scenario:rate_150}':  ['p(95)<300'],
      },
    };
 
@@ -429,7 +420,7 @@ The baseline tells you the service is healthy at 10 requests per second. It does
    EOF
    ```
 
-   Each scenario is a `constant-arrival-rate` test that holds one target rate for 20 seconds. The `startTime` values stagger them so they run back to back with a 5-second gap between stages. k6 automatically tags every metric sample with the `scenario` name it came from, which is what the threshold expressions `sli_ok{scenario:rate_500}` and `http_req_duration{scenario:rate_500}` filter on. The result is one pass-or-fail line per stage in the end-of-run summary.
+   Each scenario is a `constant-arrival-rate` test that holds one target rate for 20 seconds. The `startTime` values stagger them so they run back to back with a 5-second gap between stages. k6 automatically tags every metric sample with the `scenario` name it came from, which is what the threshold expressions `sli_ok{scenario:rate_75}` and `http_req_duration{scenario:rate_75}` filter on. The result is one pass-or-fail line per stage in the end-of-run summary.
 
 2. Run the stress test:
 
@@ -439,24 +430,51 @@ The baseline tells you the service is healthy at 10 requests per second. It does
 
    This takes about 2 minutes 20 seconds. k6 shows a per-scenario progress bar in the terminal but does not print pass/fail counts during the run; the per-stage verdict lands in the summary at the end.
 
-3. Read the summary's threshold block. You will see ten lines, two per stage, each marked with a green check or red cross:
+3. Read the summary's `THRESHOLDS` block. You will see ten checks, two per stage, each marked with a check or a cross. k6 sorts them by name, so `rate_100` and `rate_150` come before `rate_25`:
 
    ```text title="Find the Saturation Knee Output"
-   ✓ sli_ok{scenario:rate_50}
-   ✓ http_req_duration{scenario:rate_50}........: p(95)=...
-   ✗ sli_ok{scenario:rate_200}
-   ✓ http_req_duration{scenario:rate_200}.......: p(95)=...
-   ✗ sli_ok{scenario:rate_500}
-   ✓ http_req_duration{scenario:rate_500}.......: p(95)=...
-   ✗ sli_ok{scenario:rate_750}
-   ✗ http_req_duration{scenario:rate_750}.......: p(95)=...
-   ✗ sli_ok{scenario:rate_1000}
-   ✗ http_req_duration{scenario:rate_1000}......: p(95)=...
+   http_req_duration{scenario:rate_100}
+   ✗ 'p(95)<300' p(95)=425.65ms
+
+   http_req_duration{scenario:rate_150}
+   ✗ 'p(95)<300' p(95)=1.46s
+
+   http_req_duration{scenario:rate_25}
+   ✓ 'p(95)<300' p(95)=12.38ms
+
+   http_req_duration{scenario:rate_50}
+   ✓ 'p(95)<300' p(95)=33.47ms
+
+   http_req_duration{scenario:rate_75}
+   ✓ 'p(95)<300' p(95)=189.94ms
+
+   sli_ok{scenario:rate_100}
+   ✗ 'rate >= 0.995' rate=91.30%
+
+   sli_ok{scenario:rate_150}
+   ✗ 'rate >= 0.995' rate=21.57%
+
+   sli_ok{scenario:rate_25}
+   ✓ 'rate >= 0.995' rate=99.80%
+
+   sli_ok{scenario:rate_50}
+   ✓ 'rate >= 0.995' rate=100.00%
+
+   sli_ok{scenario:rate_75}
+   ✗ 'rate >= 0.995' rate=98.06%
    ```
 
-   The exact stage where the first red mark appears depends on your laptop, but with these limits it should fall somewhere between 200 and 1000 requests per second. Your run may not match this example exactly, and the two thresholds do not have to flip at the same stage.
+   With a 50-millicore CPU limit per Pod, the first cross usually appears at 75 or 100 requests per second; on a busy laptop, 50 can already be borderline. Your numbers will differ from this example, and the two thresholds do not have to flip at the same stage. Every page request reads the task list from the app's database and renders it, so the Pods run out of CPU long before the network does.
 
-4. Notice which threshold trips first at the knee, or whether they flip together. The two checks are measuring different failure shapes. `sli_ok` allows only 0.5 percent bad requests, while the p95 latency check still passes until more than 5 percent of requests cross 300 ms. That means `sli_ok` can fail first if you have a small pocket of slow or non-200 responses, while the latency threshold can fail first if slowdown spreads across a larger share of requests.
+4. Check that your port-forward survived the load:
+
+   ```bash title="Check the Port-forward"
+   curl -s -o /dev/null -w '%{http_code}\n' "$TARGET_URL"
+   ```
+
+   You should see `200`. If you see `000` instead, the port-forward terminal printed an error and exited: rerun the `kubectl port-forward` command from the setup section there before you continue.
+
+5. Notice which threshold trips first at the knee, or whether they flip together. The two checks are measuring different failure shapes. `sli_ok` allows only 0.5 percent bad requests, while the p95 latency check still passes until more than 5 percent of requests cross 300 ms. That means `sli_ok` can fail first if you have a small pocket of slow or non-200 responses, while the latency threshold can fail first if slowdown spreads across a larger share of requests.
 
 </Steps>
 
@@ -577,7 +595,7 @@ Write your hypothesis before running: if the edge serves a fallback page when th
          server {
            listen 80;
            location / {
-             proxy_connect_timeout 1s;
+             proxy_connect_timeout 100ms;
              proxy_read_timeout 1s;
              proxy_send_timeout 1s;
              proxy_next_upstream off;
@@ -597,7 +615,7 @@ Write your hypothesis before running: if the edge serves a fallback page when th
    kubectl apply -n reliability-lab -f ~/cs312-reliability/edge-degraded.yaml
    ```
 
-   `proxy_intercept_errors on` tells NGINX to catch any upstream 5xx response instead of passing it straight through. `error_page 502 503 504 = @fallback` redirects those failures to a named location. `location @fallback` returns a hand-written 200 with the personalized fallback page. The `@` prefix makes the location internal: clients cannot request it directly.
+   `proxy_intercept_errors on` tells NGINX to catch any upstream 5xx response instead of passing it straight through. `error_page 502 503 504 = @fallback` redirects those failures to a named location. `location @fallback` returns a hand-written 200 with the personalized fallback page. The `@` prefix makes the location internal: clients cannot request it directly. The connect timeout also drops from `1s` to `100ms`: while no backend Pod exists, a connection attempt hangs until that timeout, so a one-second wait would push every fallback past the 300 ms SLI.
 
 2. Restart the edge Deployment so the new ConfigMap is picked up:
 
@@ -608,10 +626,16 @@ Write your hypothesis before running: if the edge serves a fallback page when th
 
    `kubectl rollout restart` recreates the edge Pods. This is necessary because ConfigMaps mounted with `subPath` are not refreshed automatically in running Pods.
 
+   The restart also deleted the edge Pod your port-forward was attached to. Depending on your `kubectl` version, the port-forward exits with `error: lost connection to pod`, or it keeps running while every request through it fails. Either way, go to the port-forward terminal, press Ctrl+C if the command is still running, and run it again:
+
+   ```bash title="Restart the Port-forward"
+   kubectl port-forward service/${ONID}-edge ${FORWARD_PORT}:80 -n reliability-lab
+   ```
+
 3. With the backend still healthy, verify nothing visible changed in steady state:
 
    ```bash title="Test HTTP Response"
-   curl "$TARGET_URL"
+   curl -s "$TARGET_URL" | grep '<h1>'
    ```
 
    You should still see the original page with your ONID. The fallback only fires when the backend cannot answer, so a healthy request still goes through the proxy_pass path.
@@ -625,7 +649,7 @@ Write your hypothesis before running: if the edge serves a fallback page when th
 5. In a third terminal, start a short sampling loop before you cut the backend:
 
    ```bash title="Sample Edge Fallback"
-   for i in $(seq 1 20); do curl -s "$TARGET_URL" | grep -E 'h1|Reduced'; sleep 1; done
+   for i in $(seq 1 20); do curl -s "$TARGET_URL" | grep -E '<h1>|Reduced'; sleep 1; done
    ```
 
    This loop runs long enough to overlap the outage window and show the page change from steady state to fallback and back.
@@ -645,7 +669,7 @@ Write your hypothesis before running: if the edge serves a fallback page when th
 
    - Did `sli_ok` stay higher than the zero-replicas run from Experiment 2?
    - Did the status-code share of requests stay close to 100 percent, even though no backend Pods existed for part of the window?
-   - Did latency still suffer briefly while the proxy decided that the upstream was unreachable?
+   - How much did the 100 ms connect timeout add to the slowest requests, and did they still finish under 300 ms?
 
 </Steps>
 
@@ -676,7 +700,7 @@ Write your hypothesis before running: can a rollout be broken and still stay wit
 2. In the Kubernetes terminal, intentionally set a bad image tag on the deployment:
 
    ```bash title="Set Broken Deployment Image"
-   kubectl set image deployment/${ONID}-web web=nginx:this-tag-does-not-exist -n reliability-lab
+   kubectl set image deployment/${ONID}-web web=ghcr.io/adulbrich/cs312-todo:this-tag-does-not-exist -n reliability-lab
    ```
 
    Kubernetes now tries to create new Pods from an image that cannot be pulled.
@@ -702,10 +726,65 @@ Write your hypothesis before running: can a rollout be broken and still stay wit
    - Did the old Pods preserve availability while the new image failed?
    - Was the bad change reversible before it became a user-visible outage?
 
+   A budget of 99.5% over about 600 requests allows only 3 bad ones, so a few slow responses on a busy laptop can fail the threshold on their own. If it failed, count the bad requests in the `sli_ok` line and check whether `status is 200` failed too.
+
 </Steps>
 
 <ActivityQuestion>
 Why can this rollout be operationally unhealthy while the user-visible SLO still stays green? What does that tell you about release safety, rollback readiness, and the difference between "a deployment is progressing" and "users are fine"?
+</ActivityQuestion>
+
+---
+
+## Experiment 5: A Quiet Error Rate
+
+Every failure so far was loud: Pods disappeared or refused to start. Budget can also drain while the cluster looks perfectly healthy. The backend's fault switch makes one replica answer a small share of its requests with an HTTP 500, and changes nothing else.
+
+Write your hypothesis before running: if one of the three replicas fails 5% of its requests, will a one-minute run stay within its budget of 3 bad requests?
+
+<Steps>
+
+1. In the Kubernetes terminal, turn on the fault through the edge:
+
+   ```bash title="Set an Error Rate on One Backend Pod"
+   curl -s -i -X POST "${TARGET_URL}faults" -d '{"error_rate": 0.05}' | grep -iE 'x-hostname|error_rate'
+   ```
+
+   The request travels through the edge and the backend Service like any other, so exactly one backend Pod receives it and changes its own settings. The `X-Hostname` header names that Pod, and the JSON body shows its new `error_rate`. The other two Pods are unaffected.
+
+2. Check what the cluster reports:
+
+   ```bash title="List Backend Pods"
+   kubectl get pods -n reliability-lab -l app=${ONID}-web
+   ```
+
+   All three Pods are `1/1` and `Running` with no restarts. The fault only touches app requests, never the probes, so Kubernetes has no reason to act.
+
+3. In the k6 terminal, run the same one-minute test:
+
+   ```bash title="Run the Probe with the Fault Active"
+   k6 run -e TARGET_URL="$TARGET_URL" ~/cs312-reliability/probe.js
+   ```
+
+4. When k6 finishes, read the summary:
+
+   - `status is 200` now fails for a handful of requests: the 500s from the faulty Pod. The edge's fallback only covers 502, 503 and 504, so these 500s reach the client.
+   - `sli_ok` lands near 98%, about 10 bad requests against a budget of 3.
+   - Latency looks as healthy as the baseline.
+
+5. Clear the fault by replacing the backend Pods:
+
+   ```bash title="Replace the Backend Pods"
+   kubectl rollout restart deployment/${ONID}-web -n reliability-lab
+   kubectl rollout status deployment/${ONID}-web -n reliability-lab
+   ```
+
+   The fault lives only in that one Pod's process, so new Pods start clean. Sending `{"error_rate": 0}` through the edge would not work reliably: the Service would deliver it to a random Pod.
+
+</Steps>
+
+<ActivityQuestion>
+During this run every Pod stayed ready with zero restarts, latency looked normal, and the run still spent several times its error budget. Which signal would have caught this in production? At this error rate, how many days would it take to exhaust a 30-day budget for a 99.5% SLO, and what does that burn rate tell you about how urgently someone should respond?
 </ActivityQuestion>
 
 ---
@@ -727,7 +806,7 @@ The last step of a reliability exercise is confirming that the system is healthy
 2. Append one user-visible check and the Kubernetes state:
 
    ```bash title="Test HTTP Response"
-   curl -s "$TARGET_URL" | grep h1 | tee -a final-check.txt
+   curl -s "$TARGET_URL" | grep '<h1>' | tee -a final-check.txt
    kubectl get deployment,replicaset,pods,service -n reliability-lab | tee -a final-check.txt
    ```
 
@@ -745,7 +824,7 @@ The last step of a reliability exercise is confirming that the system is healthy
 
 ## Going Further
 
-You measured a load test, a stress ramp, and four controlled experiments. The next steps are to vary the failure shape, the recovery mechanism, and the observability that sits underneath all of it.
+You measured a load test, a stress ramp, and five controlled experiments. The next steps are to vary the failure shape, the recovery mechanism, and the observability that sits underneath all of it.
 
 The closest hands-on equivalent of what you just built is a spike test driven by autoscaling. Attach a [HorizontalPodAutoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/) to the backend (`kubectl autoscale deployment/${ONID}-web --min=2 --max=8 --cpu-percent=50 -n reliability-lab` is the one-line version), then write a third k6 scenario that jumps from 10 to 100 requests per second instantly. Watch `kubectl get hpa,pods -w` in another terminal while the run is in flight, and look for the gap between the moment the spike arrives and the moment new Pods are ready. That gap is the budget the autoscaler cannot save you from.
 
