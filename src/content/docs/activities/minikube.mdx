@@ -365,7 +365,7 @@ Docker Compose also let services reach each other by name on one machine. What n
 
 ## Take One Pod's Database Down
 
-The two probes look alike in the manifest but trigger different reactions. Here you break the database inside one Pod and watch the readiness probe take that Pod out of the Service while the liveness probe keeps it alive.
+The readiness and liveness probes look alike in the manifest but trigger different reactions. Here you break the database inside one Pod and watch the failing readiness probe take that Pod out of the Service, while the liveness probe keeps passing and Kubernetes leaves the container running.
 
 <Steps>
 
@@ -380,6 +380,10 @@ The two probes look alike in the manifest but trigger different reactions. Here 
    ```
 
    The port-forward runs in the background, and `PF` holds its process ID so you can stop it later. The last command prints `ok`: the readiness endpoint just ran a database query and it succeeded.
+
+   <Aside type="note" title="If local port 8081 is already in use">
+   If `kubectl port-forward` reports `address already in use`, press Ctrl+C if the loop is still waiting. Then rerun this step with another local port, such as `8082:8080`, and use that port in every `localhost:8081` URL in this section.
+   </Aside>
 
 2. **Turn on the database outage in that one Pod:**
 
@@ -413,7 +417,7 @@ The two probes look alike in the manifest but trigger different reactions. Here 
    kubectl exec client -- wget -qO- http://orchestra-web | grep '<h1>'
    ```
 
-   You get the same heading as before, served by the healthy Pod. Clients of the Service never see the broken one.
+   You get the same heading as before, served by the healthy Pod. The switch was not instant: until the readiness probe had failed three times in a row, the Service could still send a request to the broken Pod, which would have answered `503`.
 
 6. **Bring the database back and stop the port-forward:**
 

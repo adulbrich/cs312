@@ -466,15 +466,15 @@ The baseline tells you the service is healthy at 10 requests per second. It does
 
    With a 50-millicore CPU limit per Pod, the first cross usually appears at 75 or 100 requests per second; on a busy laptop, 50 can already be borderline. Your numbers will differ from this example, and the two thresholds do not have to flip at the same stage. Every page request reads the task list from the app's database and renders it, so the Pods run out of CPU long before the network does.
 
-4. Check that your port-forward survived the load:
+4. Notice which threshold trips first at the knee, or whether they flip together. The two checks are measuring different failure shapes. `sli_ok` allows only 0.5 percent bad requests, while the p95 latency check still passes until more than 5 percent of requests cross 300 ms. That means `sli_ok` can fail first if you have a small pocket of slow or non-200 responses, while the latency threshold can fail first if slowdown spreads across a larger share of requests.
+
+5. Check that your port-forward survived the load:
 
    ```bash title="Check the Port-forward"
    curl -s -o /dev/null -w '%{http_code}\n' "$TARGET_URL"
    ```
 
    You should see `200`. If you see `000` instead, the port-forward terminal printed an error and exited: rerun the `kubectl port-forward` command from the setup section there before you continue.
-
-5. Notice which threshold trips first at the knee, or whether they flip together. The two checks are measuring different failure shapes. `sli_ok` allows only 0.5 percent bad requests, while the p95 latency check still passes until more than 5 percent of requests cross 300 ms. That means `sli_ok` can fail first if you have a small pocket of slow or non-200 responses, while the latency threshold can fail first if slowdown spreads across a larger share of requests.
 
 </Steps>
 
@@ -626,7 +626,7 @@ Write your hypothesis before running: if the edge serves a fallback page when th
 
    `kubectl rollout restart` recreates the edge Pods. This is necessary because ConfigMaps mounted with `subPath` are not refreshed automatically in running Pods.
 
-   The restart also deleted the edge Pod your port-forward was attached to. Depending on your `kubectl` version, the port-forward exits with `error: lost connection to pod`, or it keeps running while every request through it fails. Either way, go to the port-forward terminal, press Ctrl+C if the command is still running, and run it again:
+   The restart also deleted the edge Pod your port-forward was attached to. The port-forward may exit with `error: lost connection to pod`, or keep running while every request through it fails. Either way, go to the port-forward terminal, press Ctrl+C if the command is still running, and run it again:
 
    ```bash title="Restart the Port-forward"
    kubectl port-forward service/${ONID}-edge ${FORWARD_PORT}:80 -n reliability-lab
@@ -726,7 +726,7 @@ Write your hypothesis before running: can a rollout be broken and still stay wit
    - Did the old Pods preserve availability while the new image failed?
    - Was the bad change reversible before it became a user-visible outage?
 
-   A budget of 99.5% over about 600 requests allows only 3 bad ones, so a few slow responses on a busy laptop can fail the threshold on their own. If it failed, count the bad requests in the `sli_ok` line and check whether `status is 200` failed too.
+   An SLO of 99.5% over about 600 requests leaves a budget of only 3 bad ones, so a few slow responses can fail the threshold on their own. If it failed, count the bad requests in the `sli_ok` line and check whether `status is 200` failed too.
 
 </Steps>
 
