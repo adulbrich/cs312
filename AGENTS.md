@@ -8,6 +8,13 @@ Commits, branches, PRs and issues credit only the human author and carry no tool
 
 Technical decisions live in `README.md` or in the code they govern. Skills that offer to create `CONTEXT.md` or `docs/adr/` skip that step here.
 
+## Package manager
+
+Use bun, never npm, npx, yarn or pnpm.
+Install: `bun install`. Add: `bun add <pkg>`. Scripts: `bun run <script>`. One-off binaries: `bunx <pkg>`.
+Checks: `bun run typecheck` (types only), `bun run build` (types, build, internal links) and `bunx biome ci .`. There is no test suite, so do not run `bun test`.
+Production is a static site that Vercel builds on Node. Do not use `Bun.*` or `bun:` imports in `astro.config.mjs`, `src/` or `scripts/`.
+
 ## Agent skills
 
 ### Issue tracker
