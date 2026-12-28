@@ -72,7 +72,7 @@ Do not edit `schedule.mdx` without stating the proposed change first and getting
 
 ```yaml
 ---
-title: "Descriptive Title"
+title: "Topic Noun Phrase"
 description: "One-sentence summary: what concepts this lecture covers and why they matter."
 sidebar:
   order: <number>
@@ -81,6 +81,12 @@ sidebar:
 
 - `order` determines sequence in the sidebar and defines prerequisite/successor relationships.
 - Set `draft: true` while developing. Only the instructor removes it. See **Draft Flag Policy** above.
+
+### Title and Slug
+
+- **Title:** a noun phrase naming the topic, with no tool: "Containerization", not "Containerization with Docker".
+- **Slug:** the filename, which is the only place the slug is written. It is the kebab-case title without any subtitle after a colon. Shorten a slug longer than five words to its core topic: "On-Premises Infrastructure and Data Center Architecture" is `on-premises-infrastructure`.
+- **Renames** land between terms, never during one, and need no redirects. Update every link, every `ai-summary` field and `scripts/generate-pdfs.sh`. The links validator does not read MDX comments, and other lectures name this one in prose, so search for the old slug and the old title as well.
 
 ## Imports
 
@@ -107,7 +113,6 @@ Every lecture starts with an `ai-summary` MDX comment immediately after the impo
 ```mdx
 {/* ai-summary
 type: lecture
-slug: <filename without .mdx>
 order: <sidebar.order>
 covers: <main concepts, semicolon-separated, one line, under 200 chars>
 prereq_lectures: <comma-separated slugs, or empty>
@@ -129,12 +134,11 @@ Rules:
 ```mdx
 {/* ai-summary
 type: lecture
-slug: hardware-fundamentals
 order: 1
 covers: motherboard/CPU platform; memory (DDR, ECC); storage (SATA, NVMe, PCIe); PSU and ATX; cooling and form factors; POST
 prereq_lectures:
-followup_lectures: virtualization-basics, linux-server-planning-and-configuration
-paired_activities: hardware-build-spec
+followup_lectures: virtualization-and-virtual-machines, linux-server-planning-and-configuration
+paired_activities: hardware-build-specification
 supports_labs: the-bare-metal
 */}
 ```
