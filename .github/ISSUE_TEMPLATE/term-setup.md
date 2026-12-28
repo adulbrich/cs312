@@ -12,3 +12,4 @@ Every term:
 - [ ] Add TAs to AWS Academy
 - [ ] Add students to AWS Academy
 - [ ] Add TAs to Canvas
+- [ ] Update pinned tool, image, chart and action versions, then retest every page that changed (#73 lists the pages)
