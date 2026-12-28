@@ -1,0 +1,89 @@
+name: Audit
+
+# GitHub does not read bun.lock, so Dependabot raises no security alerts or
+# security updates for the npm packages. This checks the lockfile against the
+# npm advisory database every day and keeps one issue up to date.
+#
+# It is separate from CI on purpose: a new advisory should not block a PR that
+# has nothing to do with it.
+on:
+  schedule:
+    - cron: "41 14 * * *"
+  push:
+    branches: [main]
+    paths: [bun.lock, .github/workflows/audit.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: audit
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      # The audit reads bun.lock, so nothing needs to be installed.
+      - name: Audit and update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "bun audit: vulnerable packages in bun.lock"
+        run: |
+          # bun audit exits 1 both for findings and when it cannot reach the
+          # registry. Only the JSON tells them apart: it is empty on failure.
+          bun audit --json > audit.json || true
+          jq -e 'type == "object"' audit.json > /dev/null || {
+            echo "::error::bun audit did not return a report"
+            exit 1
+          }
+
+          issue=$(gh issue list --state open --app github-actions \
+            --limit 100 --json number,title \
+            --jq 'map(select(.title == env.TITLE)) | first | .number // empty')
+
+          if jq -e 'length == 0' audit.json > /dev/null; then
+            echo "No vulnerabilities found."
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "\`bun audit\` reports no vulnerabilities."
+            fi
+            exit 0
+          fi
+
+          # Sorted, so the body changes only when the findings do.
+          {
+            echo "\`bun audit\` found advisories for packages in \`bun.lock\`."
+            echo
+            echo "| Severity | Package | Affected versions | Advisory |"
+            echo "| :-- | :-- | :-- | :-- |"
+            jq -r '
+              def cell: tostring | gsub("[|\\n\\r`<>@]"; " ");
+              def rank: {critical: 0, high: 1, moderate: 2, low: 3}[.] // 4;
+              [to_entries[] | .key as $package | .value[] | {package: $package} + .]
+              | sort_by((.severity | rank), .package, .id)[]
+              | "| \(.severity | cell) | `\(.package)` | `\(.vulnerable_versions | gsub("[|]"; "\\|"))` | [\(.title | cell)](\(.url)) |"
+            ' audit.json
+            echo
+            echo "Run \`bun audit\` to see which dependency pulls each package in. \`bun audit fix\` applies the fixes that existing version ranges allow. The rest need an upstream release or an entry in \`overrides\`."
+            echo
+            echo "This issue closes itself when the audit is clean."
+          } > body.md
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -z "$issue" ]; then
+            gh issue create --title "$TITLE" --body-file body.md \
+              --label area:site --label type:chore
+          elif [ "$(gh issue view "$issue" --json body --jq .body)" != "$(cat body.md)" ]; then
+            gh issue edit "$issue" --body-file body.md
+            # Editing the body notifies nobody. A comment does.
+            gh issue comment "$issue" --body "The list of advisories changed."
+          fi

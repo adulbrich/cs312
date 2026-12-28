@@ -426,7 +426,7 @@ Do not copy or paraphrase concept explanations from the lecture notes. If a conc
 After writing or editing, run:
 
 ```bash
-npm run build
+bun run build
 ```
 
 This validates the MDX syntax and catches import errors, broken component usage, and other build-time issues. Fix any errors before considering the work complete.

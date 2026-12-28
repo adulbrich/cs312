@@ -26,13 +26,28 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
 
-      - run: npm ci
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      # Vercel ignores .bun-version, so vercel.json repeats the version in its
+      # install and build commands. Dependabot updates none of the three.
+      - name: Bun versions match
+        run: |
+          version=$(cat .bun-version)
+          pins=$(grep -oE 'bun@[0-9][^ ]*' vercel.json)
+          echo "$pins"
+          [ "$pins" = "$(printf 'bun@%s\nbun@%s' "$version" "$version")" ] || {
+            echo "::error::vercel.json must pin bun@$version in both commands"
+            exit 1
+          }
+
+      - run: bun ci
 
       - name: Lint and format check
-        run: npx biome ci .
+        run: bunx biome ci .
 
-      # The build script runs astro check before astro build.
+      # The build script runs bun check before astro build.
       - name: Build
-        run: npm run build
+        run: bun run build
