@@ -12,7 +12,7 @@ Technical decisions live in `README.md` or in the code they govern. Skills that 
 
 Use bun, never npm, npx, yarn or pnpm.
 Install: `bun install`. Add: `bun add <pkg>`. Scripts: `bun run <script>`. One-off binaries: `bunx <pkg>`.
-Checks: `bun run build` (types, build, internal links) and `bunx biome ci .`. There is no test suite, so do not run `bun test`.
+Checks: `bun run typecheck` (types only), `bun run build` (types, build, internal links) and `bunx biome ci .`. There is no test suite, so do not run `bun test`.
 Production is a static site that Vercel builds on Node. Do not use `Bun.*` or `bun:` imports in `astro.config.mjs`, `src/` or `scripts/`.
 
 ## Agent skills
