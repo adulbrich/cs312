@@ -13,12 +13,10 @@ import starlightLinksValidator from "starlight-links-validator";
 const isVercelBuild =
 	process.env.VERCEL === "1" || process.env.VERCEL === "true";
 
-// Bun's global store (bunfig.toml) symlinks packages to a folder outside the
-// repo, and the dev server refuses to serve files from there unless allowed.
-const packageStore = resolve(
-	realpathSync("node_modules/@astrojs/starlight"),
-	"../../../..",
-);
+// Bun's global store (bunfig.toml) keeps packages outside the repo, and the dev
+// server refuses to serve files from there unless allowed. This is the folder
+// that holds them: <store>/astro@<version>/node_modules/astro is three down.
+const packageStore = resolve(realpathSync("node_modules/astro"), "../../..");
 
 // https://astro.build/config
 export default defineConfig({

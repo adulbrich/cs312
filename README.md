@@ -89,6 +89,12 @@ All commands are run from the root of the project, from a terminal:
 | `bun run astro --help` | Get help using the Astro CLI                    |
 | `bunx biome check .`   | Lint and check formatting                       |
 
+Bun (`.bun-version`) installs packages and runs scripts. Node (`.nvmrc`) runs Astro.
+
+Do not name a script `check`: it would replace the built-in `bun check` that `typecheck` runs.
+
+To upgrade Bun, change `.bun-version` and both commands in `vercel.json` together. Vercel ignores `.bun-version`, and CI fails when they differ.
+
 ## Resources
 
 - [Starlight Getting Started](https://starlight.astro.build/getting-started/) -- Astro template
