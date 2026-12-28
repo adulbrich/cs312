@@ -348,17 +348,18 @@ You have two Pods behind one Service. In this section you break one of them and 
 
    ```bash title="Second Terminal: Show Which Pod Answers"
    while true; do
-     kubectl exec client -- wget -qO- http://orchestra-web | grep '</footer>'
+     kubectl exec client -- wget -qO- http://orchestra-web |
+       grep -o 'orchestra-web-[^<]*'
      sleep 1
    done
    ```
 
-   This is the command you just used, in a loop. It keeps the page footer, which names the Pod that answered:
+   This is the command you just used, in a loop. The app writes its Pod name in the page footer, and `grep -o` prints only that name:
 
    ```text title="Example Output"
-     <footer class="wrap">cs312-todo v1.0.2 on orchestra-web-8fcd97879-4fdpl</footer>
-     <footer class="wrap">cs312-todo v1.0.2 on orchestra-web-8fcd97879-vkv2p</footer>
-     <footer class="wrap">cs312-todo v1.0.2 on orchestra-web-8fcd97879-vkv2p</footer>
+   orchestra-web-8fcd97879-4fdpl
+   orchestra-web-8fcd97879-vkv2p
+   orchestra-web-8fcd97879-vkv2p
    ```
 
    Both Pod names appear, in no fixed order: the Service spreads requests over its Pods. Leave this running, and place the window where you can see it. You will use it in this section and the next.
@@ -378,7 +379,8 @@ You have two Pods behind one Service. In this section you break one of them and 
 
    ```bash title="Break One Pod"
    POD_IP=PASTE_THE_IP
-   kubectl exec client -- wget -qO- --post-data '{"db_down": true}' http://$POD_IP:8080/faults; echo
+   kubectl exec client -- wget -qO- \
+     --post-data '{"db_down": true}' http://$POD_IP:8080/faults; echo
    ```
 
    The Service could pick either Pod, so this command uses the Pod's own address to reach exactly one. The reply contains `"db_down":true`.
@@ -386,10 +388,10 @@ You have two Pods behind one Service. In this section you break one of them and 
    **Now watch the second terminal.** Some requests now fail:
 
    ```text title="Example Output"
-     <footer class="wrap">cs312-todo v1.0.2 on orchestra-web-8fcd97879-vkv2p</footer>
+   orchestra-web-8fcd97879-vkv2p
    wget: server returned error: HTTP/1.1 503 Service Unavailable
    command terminated with exit code 1
-     <footer class="wrap">cs312-todo v1.0.2 on orchestra-web-8fcd97879-vkv2p</footer>
+   orchestra-web-8fcd97879-vkv2p
    ```
 
    The failed requests went to the broken Pod. After about 15 seconds the failures stop, and only the other Pod's name appears.
@@ -408,7 +410,8 @@ You have two Pods behind one Service. In this section you break one of them and 
 5. **Repair the database:**
 
    ```bash title="Repair the Pod"
-   kubectl exec client -- wget -qO- --post-data '{"db_down": false}' http://$POD_IP:8080/faults; echo
+   kubectl exec client -- wget -qO- \
+     --post-data '{"db_down": false}' http://$POD_IP:8080/faults; echo
    ```
 
    In the second terminal, the repaired Pod's name comes back within a few seconds. Kubernetes returned it to the Service without restarting it.
