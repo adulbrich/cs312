@@ -28,7 +28,7 @@ To generate slides from marp, use:
 
 ```shell
 cd slides
-npx @marp-team/marp-cli@latest intro.md --pdf --allow-local-files
+bunx @marp-team/marp-cli@latest intro.md --pdf --allow-local-files
 ```
 
 To generate a PDF from a single MD file, use:
@@ -78,15 +78,15 @@ Important directories and files include:
 
 All commands are run from the root of the project, from a terminal:
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-| `npx biome check .`       | Lint and check formatting                        |
+| Command                | Action                                           |
+| :--------------------- | :----------------------------------------------- |
+| `bun install`          | Installs dependencies                            |
+| `bun run dev`          | Starts local dev server at `localhost:4321`      |
+| `bun run build`        | Build your production site to `./dist/`          |
+| `bun run preview`      | Preview your build locally, before deploying     |
+| `bun run astro ...`    | Run CLI commands like `astro add`, `astro check` |
+| `bun run astro --help` | Get help using the Astro CLI                     |
+| `bunx biome check .`   | Lint and check formatting                        |
 
 ## Resources
 
