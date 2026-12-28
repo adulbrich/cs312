@@ -1,5 +1,5 @@
 ---
-title: "Follow the Logs"
+title: "Incident Log Investigation (journalctl + Fluent Bit)"
 description: "Investigate a staged incident with journal, application, database, audit, and Kubernetes logs, then produce a timestamped incident timeline and inspect enriched Fluent Bit output."
 sidebar:
   order: 14
@@ -10,15 +10,14 @@ import ActivityQuestion from '/src/components/ActivityQuestion.astro';
 
 {/* ai-summary
 type: activity
-slug: follow-the-logs
 order: 14
-paired_lecture: log-management-and-analysis
+paired_lecture: log-management-and-incident-investigation
 practices: journalctl filtering by tag, priority, and boot metadata; timestamp-based triage from nginx access logs into application, database, and host logs; kubectl logs --previous and kubectl describe for crash-loop investigation; Fluent Bit DaemonSet deployment and Kubernetes metadata enrichment; auditd file-access verification with ausearch; concise incident timeline construction from multiple sources
-prereq_activities: vm-setup, minikube
+prereq_activities: virtual-machine-setup, local-kubernetes-deployment
 output: a timestamped incident timeline file plus Fluent Bit output showing Kubernetes-enriched container logs
 */}
 
-This activity puts into practice the concepts from the [Log Management and Incident Investigation](/lectures/log-management-and-analysis/) lecture. You will first investigate a staged incident on a Linux server with `journalctl`, flat files, and `auditd`, then switch once to minikube to practice `kubectl logs --previous` and watch Fluent Bit enrich container logs. By the end, you will have a timestamped incident timeline from the server-side investigation and a direct view of how Kubernetes log collection works before logs reach a real backend.
+This activity puts into practice the concepts from the [Log Management and Incident Investigation](/lectures/log-management-and-incident-investigation/) lecture. You will first investigate a staged incident on a Linux server with `journalctl`, flat files, and `auditd`, then switch once to minikube to practice `kubectl logs --previous` and watch Fluent Bit enrich container logs. By the end, you will have a timestamped incident timeline from the server-side investigation and a direct view of how Kubernetes log collection works before logs reach a real backend.
 
 The flow is split by environment on purpose. The first half stays on the Linux machine so you can work through persistent host and application logs without changing context, then the second half moves to your local minikube cluster for the container-specific part of the lecture, where logs are ephemeral and usually forwarded to a backend such as Loki or Elasticsearch. In this demo, Fluent Bit writes to `stdout` instead so you can inspect the forwarded records directly with `kubectl logs`.
 
@@ -27,7 +26,7 @@ The flow is split by environment on purpose. The first half stays on the Linux m
 - Access to an Ubuntu or Debian Linux machine where you have `sudo` privileges
 - `journalctl`, `logger`, `grep`, and `awk` on that machine
 - `auditd` on the Linux machine. Install it if it is not already present: `sudo apt-get install -y auditd && sudo systemctl enable auditd --now` (this might not work on WSL2, so if you are using WSL, you can skip the auditd section)
-- `kubectl` on your local machine and a running minikube cluster from the [Minikube](/activities/minikube/) activity. Start minikube before class if it is not already running.
+- `kubectl` on your local machine and a running minikube cluster from the [Local Kubernetes Deployment](/activities/local-kubernetes-deployment/) activity. Start minikube before class if it is not already running.
 
 ---
 
