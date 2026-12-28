@@ -157,10 +157,10 @@ Rules:
 type: assignment
 order: 1
 prereq_assignment: none
-prereq_lectures: linux-server-planning-and-configuration, networking-fundamentals, system-security-and-hardening
+prereq_lectures: linux-server-planning-and-configuration, networking-fundamentals
 prereq_labs: lab-setup, manual-web-server-deployment
 new_scope: manual operation of a persistent Linux service on EC2
-persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure
+persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure; AI use note in the PDF
 story_beat: CEO mandates a company Minecraft server with zero budget and one assigned engineer
 */}
 ```
