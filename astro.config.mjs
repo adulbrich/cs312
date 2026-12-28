@@ -1,5 +1,7 @@
 // @ts-check
 
+import { realpathSync } from "node:fs";
+import { resolve } from "node:path";
 import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
 import vercel from "@astrojs/vercel";
@@ -11,12 +13,22 @@ import starlightLinksValidator from "starlight-links-validator";
 const isVercelBuild =
 	process.env.VERCEL === "1" || process.env.VERCEL === "true";
 
+// Bun's global store (bunfig.toml) symlinks packages to a folder outside the
+// repo, and the dev server refuses to serve files from there unless allowed.
+const packageStore = resolve(
+	realpathSync("node_modules/@astrojs/starlight"),
+	"../../../..",
+);
+
 // https://astro.build/config
 export default defineConfig({
 	site: "https://cs312.alexulbrich.com",
 
 	vite: {
 		plugins: [tailwindcss()],
+		server: {
+			fs: { allow: [".", packageStore] },
+		},
 		optimizeDeps: {
 			exclude: ["@astrojs/starlight", "@astrojs/starlight/locals"],
 		},
