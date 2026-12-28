@@ -162,7 +162,7 @@ week: 2
 prereq_lectures: linux-server-planning-and-configuration, networking-fundamentals
 prereq_activities: manual-linux-installation
 prereq_labs: lab-setup
-tool: manual LAMP stack (Apache + PHP + MariaDB) on two EC2 instances
+tool: manual WordPress stack (Apache + PHP) on EC2 with a separate MariaDB tier on RDS or a second instance
 story_beat: Gerald wants a WordPress site, daughter picked it, budget is zero
 */}
 ```
