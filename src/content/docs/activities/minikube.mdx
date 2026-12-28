@@ -13,12 +13,12 @@ type: activity
 slug: minikube
 order: 11
 paired_lecture: container-orchestration
-practices: minikube as a local Kubernetes distribution; control plane and addon inspection; namespace scoping; ConfigMap and Secret projection into environment variables; Pod anatomy; Deployment and ReplicaSet hierarchy; Service selection and stable endpoints; readiness, liveness, and startup probes; a failing readiness probe removing a Pod from Service endpoints without a restart; self-healing and manual scaling; rolling restart after a ConfigMap change; Ingress on a local cluster; optional extras: StatefulSet identity with PVC-backed storage, image rollout and rollback, Job lifecycle, HPA scaling under load
+practices: minikube as a local Kubernetes distribution; control plane and addon inspection; namespace scoping; ConfigMap and Secret projection into environment variables; Pod anatomy; Deployment and ReplicaSet hierarchy; Service selection and stable endpoints; readiness and liveness probes; a failing readiness probe removing a Pod from Service endpoints without a restart; self-healing and manual scaling; rolling restart after a ConfigMap change; Ingress on a local cluster; optional extras: StatefulSet identity with PVC-backed storage, image rollout and rollback, Job lifecycle, HPA scaling under load
 prereq_activities: docker-image-exploration
 output: a personalized To-Do page served through a Kubernetes Ingress on your laptop
 */}
 
-This activity puts into practice the concepts from the [Container Orchestration](/lectures/container-orchestration/) lecture. You will start a local Kubernetes cluster with minikube, deploy a small personalized To-Do app using a ConfigMap, a Secret, a Deployment, and a Service, take one Pod's database down, watch the control loop heal and update the app, and publish it through an Ingress. By the end, you will have a personalized page reachable through Kubernetes on your laptop. Optional extras at the end cover persistent storage, rollbacks, Jobs, and autoscaling.
+This activity puts into practice the concepts from the [Container Orchestration](/lectures/container-orchestration/) lecture. You will start a local Kubernetes cluster with minikube, deploy a small personalized To-Do app using a ConfigMap, a Secret, a Deployment, and a Service, break one Pod's database and watch Kubernetes route around it, watch the control loop heal and update the app, and publish it through an Ingress. By the end, you will have a personalized page reachable through Kubernetes on your laptop. Optional extras at the end cover persistent storage, rollbacks, Jobs, and autoscaling.
 
 ## What You Will Need
 
@@ -35,13 +35,13 @@ This activity uses minikube because it is a good laptop cluster for one class se
 
 ## Start the Cluster
 
-Before you deploy anything, make the cluster itself visible. You will start minikube, enable the ingress addon, then inspect what Kubernetes placed on the node so you can tell the difference between cluster infrastructure and the application workloads you are about to add.
+First, start a cluster on your laptop and look at what Kubernetes runs before you add anything of your own.
 
 <Steps>
 
 1. **Verify the three tools this activity assumes are already installed:**
 
-   ```bash title="Verify the Three Tools This Activity Assumes Are Already"
+   ```bash title="Check the Tools"
    docker version
    minikube version
    kubectl version --client
@@ -51,7 +51,7 @@ Before you deploy anything, make the cluster itself visible. You will start mini
 
 2. **Create a clean working directory for the manifests you are about to write:**
 
-   ```bash title="Create a Clean Working Directory for the Manifests You Are"
+   ```bash title="Create a Working Directory"
    mkdir -p ~/cs312-minikube
    cd ~/cs312-minikube
    ```
@@ -74,33 +74,22 @@ Before you deploy anything, make the cluster itself visible. You will start mini
 
    The ingress addon gives you a local HTTP entry point later in the activity.
 
-5. **Inspect the cluster at a high level:**
+5. **Look at what is running:**
 
-   ```bash title="Inspect the Cluster at a High Level"
-   kubectl cluster-info
-   kubectl get nodes -o wide
+   ```bash title="Inspect the Cluster"
+   kubectl get nodes
    kubectl get pods -A
-   kubectl get ns
-   kubectl get node -o 'jsonpath={.items[0].status.nodeInfo.containerRuntimeVersion}'; echo
-   docker ps --filter name=minikube --format 'table {{.Names}}\t{{.Status}}'
+   docker ps
    ```
 
-   You should see one node in `Ready` state. The pod list will show a handful of system pods, but `docker ps` shows only one container on your host: the minikube node itself. Every pod runs inside that node rather than as a sibling host container. Minikube uses the Docker driver to create a node that looks like a real VM to Kubernetes, but from your host it is just a Docker container. The `containerRuntimeVersion` command shows which runtime Kubernetes sees inside that node. You can change it with `minikube start --container-runtime=cri-o` or `--container-runtime=containerd` if you want to see a different runtime in action.
+   You should see one node in `Ready` state and about ten Pods, most of them in the `kube-system` namespace. These are the parts of Kubernetes itself; you have not deployed anything yet. A Pod in `Completed` status is normal: it did a one-time setup task and finished.
 
-   You may also see one or more pods in `Completed` status. In many setups, these are Jobs an addon ran once, such as ingress admission setup. They finished cleanly, and Kubernetes keeps them so you can read their logs. One of the extras at the end has you create a Job of your own.
-
-6. **Look specifically at the system namespace:**
-
-   ```bash title="Look Specifically at the System Namespace"
-   kubectl get pods -n kube-system
-   ```
-
-   `kube-system` is where Kubernetes and addon components live. Your own application objects should not go here.
+   `docker ps` shows a single `minikube` container for the whole cluster. That container is the node, and every Pod runs inside it.
 
 </Steps>
 
 <ActivityQuestion>
-`kubectl get pods -A` showed around ten pods, but `docker ps` showed only one container on your host. Where are those pods actually running, and what component inside the minikube node manages them instead of Docker? Given that `kube-proxy` appears once in the pod list for this one-node cluster, how many times would you expect it to appear in a five-node cluster, and what does that tell you about the controller managing it?
+`kubectl get pods -A` showed about ten Pods, but `docker ps` showed only one minikube container on your laptop. Where are those Pods actually running, and which component from the lecture starts their containers there?
 </ActivityQuestion>
 
 ---
@@ -127,13 +116,13 @@ Now create the first pieces of desired state. A namespace scopes all the objects
    ```bash title="Apply the Namespace and Make It Your Current Default"
    kubectl apply -f namespace.yaml
    kubectl config set-context --current --namespace=cs312-minikube
-   kubectl config view --minify -o 'jsonpath={..namespace}'; echo
+   kubectl config get-contexts
    ```
 
-   The final command should print `cs312-minikube`. From now on, `kubectl` commands that use this current context and do not specify `-n` target that namespace until you change the context again. Kubernetes also automatically creates a `default` ServiceAccount in the new namespace; every Pod runs as some service account even when you do not specify one.
+   In the last output, the row marked with `*` is the cluster `kubectl` is talking to. It should show `minikube` under `NAME` and `cs312-minikube` under `NAMESPACE`. From now on, every `kubectl` command uses that namespace unless you say otherwise.
 
-   <Aside type="note" title="Other clusters in kubectl config view?">
-   `~/.kube/config` is a cumulative file: every Kubernetes tool you have ever set up on this machine (Rancher Desktop, Docker Desktop's built-in Kubernetes, a previous minikube cluster) adds its own entry and those entries stay there. If you run `kubectl config view` and see extra clusters, that is normal. What matters is the `current-context` field, which should say `minikube`. You can confirm with `kubectl config current-context`. The `--minify` flag used above filters the output down to only the active context, which is why it shows less than the full config.
+   <Aside type="note" title="More than one row?">
+   Other Kubernetes tools on your laptop, such as Docker Desktop, add their own rows. That is normal. Only the row marked with `*` matters.
    </Aside>
 
 3. **Create `web-config.yaml`:**
@@ -167,16 +156,19 @@ Now create the first pieces of desired state. A namespace scopes all the objects
 
    Kubernetes stores both objects immediately. Nothing is using them yet, but the desired state now exists in the API.
 
-5. **Inspect what was stored:**
+5. **Look at the stored Secret:**
 
-   ```bash title="Inspect What Was Stored"
-   kubectl get configmap,secret
-   kubectl get secret orchestra-web-owner -o jsonpath='{.data.owner}'; echo
-   kubectl get secret orchestra-web-owner -o jsonpath='{.data.owner}' | base64 --decode; echo
+   ```bash title="Show the Secret"
+   kubectl get secret orchestra-web-owner -o yaml
    ```
 
-   The first secret lookup prints the base64-encoded form. The second decodes it back to the original text. A Kubernetes Secret is an access-control boundary, not encryption: anyone who can read the Secret object can decode the value in one command. The real protection comes from RBAC limiting which service accounts and users can read which Secrets, and from optional encryption at rest in etcd.
+   Under `data`, the `owner` value looks scrambled. Copy it and decode it:
 
+   ```bash title="Decode the Secret"
+   echo 'PASTE_THE_VALUE' | base64 --decode; echo
+   ```
+
+   Your ONID comes back. Base64 is an encoding, not encryption: anyone who can read the Secret can read the value. You may also spot your ONID in plain text further down, because `kubectl apply` keeps a copy of the file you applied.
 
 </Steps>
 
@@ -188,13 +180,13 @@ Why is the `owner` value safer in a Secret than in a ConfigMap or hardcoded into
 
 ## Deploy a Stateless Web Workload
 
-With namespace and configuration in place, you can now create the web workload itself. A Deployment keeps two replicas of a small To-Do app running at all times, each one reading its page heading from the ConfigMap and Secret, and a ClusterIP Service gives the group a stable address inside the cluster. You will also inspect how the Deployment, ReplicaSet, Pods, and probes fit together.
+Now deploy the app. A Deployment keeps two copies of a small To-Do app running, and a Service gives them one stable address inside the cluster.
 
 <Steps>
 
 1. **Create `web-deployment.yaml`:**
 
-   ```yaml title="Rolling Update Strategy"
+   ```yaml title="web-deployment.yaml"
    apiVersion: apps/v1
    kind: Deployment
    metadata:
@@ -202,11 +194,6 @@ With namespace and configuration in place, you can now create the web workload i
      namespace: cs312-minikube
    spec:
      replicas: 2
-     strategy:
-       type: RollingUpdate
-       rollingUpdate:
-         maxUnavailable: 0
-         maxSurge: 1
      selector:
        matchLabels:
          app: orchestra-web
@@ -246,12 +233,6 @@ With namespace and configuration in place, you can now create the web workload i
                limits:
                  cpu: 250m
                  memory: 128Mi
-             startupProbe:
-               httpGet:
-                 path: /healthz
-                 port: 8080
-               periodSeconds: 2
-               failureThreshold: 15
              readinessProbe:
                httpGet:
                  path: /readyz
@@ -281,7 +262,14 @@ With namespace and configuration in place, you can now create the web workload i
          targetPort: 8080
    ```
 
-   The container runs [cs312-todo](https://github.com/adulbrich/cs312-todo), a small To-Do app built for this course and configured only through environment variables. `OWNER` comes from the Secret and `MESSAGE` from the ConfigMap; `$(OWNER): $(MESSAGE)` combines them into the page heading. `DB_PATH: ":memory:"` keeps each replica's tasks inside its own process, so every replica starts from the same five `SEED=demo` tasks and any replica can be thrown away. The probes split the work: `/healthz` answers as long as the process serves HTTP, while `/readyz` also runs a database query. `ALLOW_FAULTS` turns on a switch you will use in the next section, and the `preStop` sleep keeps a terminating Pod serving for five seconds while the Service stops routing to it. The Service listens on port 80 and forwards to the app's port 8080. The rolling update strategy sets `maxUnavailable: 0` (never drop below the desired replica count during an update) and `maxSurge: 1` (allow one extra Pod above the desired count while the new version starts up).
+   The container runs [cs312-todo](https://github.com/adulbrich/cs312-todo), a small To-Do app built for this course. Four things to notice in the file:
+
+   - **`env`** builds the page heading from the Secret (`OWNER`) and the ConfigMap (`MESSAGE`).
+   - **`readinessProbe`** asks "can this Pod take requests right now?" by calling `/readyz`, which also checks the app's database.
+   - **`livenessProbe`** asks "is the app still running?" by calling `/healthz`, which does not touch the database.
+   - **The Service** sends requests to every Pod labeled `app: orchestra-web`. It listens on port 80 and forwards to port 8080 in the Pod.
+
+   `ALLOW_FAULTS` lets you break the app on purpose in the next section. The `preStop` pause gives Kubernetes time to stop sending requests to a Pod before it shuts down.
 
 2. **Apply the Deployment and wait for it to become ready:**
 
@@ -290,57 +278,57 @@ With namespace and configuration in place, you can now create the web workload i
    kubectl rollout status deployment/orchestra-web
    ```
 
-   The rollout status should end with `successfully rolled out`. Kubernetes does not just start a container once here; it keeps reconciling until the desired number of ready replicas exists.
+   The rollout status should end with `successfully rolled out`.
 
-3. **Inspect the workload hierarchy:**
+3. **See what the Deployment created:**
 
-   ```bash title="Inspect the Workload Hierarchy"
-   kubectl get deployment,replicaset,pods,service -o wide
+   ```bash title="List the Deployment, ReplicaSet, and Pods"
+   kubectl get deployment,replicaset,pods
    ```
 
-   You should see one Deployment, one ReplicaSet created by that Deployment, two Pods created by that ReplicaSet, and one ClusterIP Service selecting those Pods.
+   You applied one Deployment and got three kinds of objects. The names show who created what:
 
-4. **Capture one Pod name and confirm its owner:**
-
-   ```bash title="Capture Web Pod Name"
-   WEB_POD=$(kubectl get pods -l app=orchestra-web -o jsonpath='{.items[0].metadata.name}')
-   echo "$WEB_POD"
-   kubectl get pod "$WEB_POD" -o jsonpath='{.metadata.ownerReferences[0].kind}{"/"}{.metadata.ownerReferences[0].name}{"\n"}'
+   ```text title="Example Output (Your Suffixes Will Differ)"
+   deployment.apps/orchestra-web
+   replicaset.apps/orchestra-web-8fcd97879
+   pod/orchestra-web-8fcd97879-4fdpl
+   pod/orchestra-web-8fcd97879-vkv2p
    ```
 
-   The owner reference points to a ReplicaSet, not directly to the Deployment. That is the Deployment/ReplicaSet/Pod hierarchy made concrete: the Deployment manages the ReplicaSet, and the ReplicaSet manages the Pods.
+   The Deployment created a ReplicaSet, and the ReplicaSet created two Pods.
 
-5. **Describe the Pod and look for the environment and probes:**
+4. **Look inside one Pod:**
 
-   ```bash title="Describe Web Pod"
-   kubectl describe pod "$WEB_POD"
+   Copy one of the two Pod names, without the `pod/` prefix, and use it here:
+
+   ```bash title="Describe One Pod"
+   kubectl describe pod POD_NAME
    ```
 
-   Scroll until you find the `Containers`, `Environment`, `Liveness`, `Readiness`, and `Startup` sections. This is the Pod model made concrete: you can see exactly which container Kubernetes created, where each variable comes from, and how each probe is configured. Notice that `Environment` lists `OWNER` as a reference to the Secret, not as its value.
+   The output is long. Find these lines: `Controlled By` names the ReplicaSet, `Environment` shows that `OWNER` comes from the Secret without showing its value, and `Liveness` and `Readiness` show your two probes.
 
-6. **Start a client Pod inside the cluster:**
+5. **Start a client Pod inside the cluster:**
 
    ```bash title="Start a Client Pod"
    kubectl run client --restart=Never --image=busybox:1.36 -- sleep 7200
    kubectl wait --for=condition=Ready pod/client
    ```
 
-   This starts a single Pod named `client` running `busybox`, whose only job is to sleep for two hours so you can run commands from inside the cluster for the rest of the activity. `--restart=Never` makes it a plain Pod with no controller behind it, and `--` separates `kubectl` arguments from the command to run inside the container.
+   The Service only has an address inside the cluster, so you need something inside to call it from. This Pod just sleeps for two hours, and you will run commands in it.
 
-7. **Prove the Service works from inside the cluster by DNS name:**
+6. **Call the Service by name:**
 
-   ```bash title="Prove the Service Works from Inside the Cluster by DNS Name"
+   ```bash title="Fetch the Page Heading"
    kubectl exec client -- wget -qO- http://orchestra-web | grep '<h1>'
    ```
 
-   `kubectl exec` runs `wget -qO- http://orchestra-web` inside the client Pod and prints the page to your terminal. The URL `http://orchestra-web` works because CoreDNS resolves short Service names within the same namespace. `grep` runs on your laptop and keeps only the page heading:
+   `kubectl exec client --` runs the rest of the command inside the client Pod. There, `wget` fetches the page, and `grep` keeps only the heading:
 
    ```text title="Expected Output"
          <h1>YOUR_ONID: This page is coming from a Deployment behind a Service.</h1>
    ```
 
-   The heading carries your personal identifier. The workload is reachable by Service name, not by hardcoded Pod IP.
-
+   You used the name `orchestra-web`, not a Pod name or an IP address. The Service picked one of the two Pods to answer.
 
 </Steps>
 
@@ -352,148 +340,160 @@ Docker Compose also let services reach each other by name on one machine. What n
 
 ## Take One Pod's Database Down
 
-The readiness and liveness probes look alike in the manifest but trigger different reactions. Here you break the database inside one Pod and watch the failing readiness probe take that Pod out of the Service, while the liveness probe keeps passing and Kubernetes leaves the container running.
+You have two Pods behind one Service. In this section you break one of them and watch the Service stop using it. A second terminal shows which Pod answers each request, so you can see the switch as it happens.
 
 <Steps>
 
-1. **Forward a local port to one web Pod and wait until it answers:**
+1. **Open a second terminal and send one request per second:**
 
-   ```bash title="Port-forward One Web Pod"
-   WEB_POD=$(kubectl get pods -l app=orchestra-web -o jsonpath='{.items[0].metadata.name}')
-   kubectl port-forward "pod/$WEB_POD" 8081:8080 >/dev/null &
-   PF=$!
-   until curl -s -o /dev/null localhost:8081/healthz; do sleep 0.2; done
-   curl -s localhost:8081/readyz; echo
+   ```bash title="Second Terminal: Show Which Pod Answers"
+   while true; do
+     kubectl exec client -- wget -qO- http://orchestra-web | grep '</footer>'
+     sleep 1
+   done
    ```
 
-   The port-forward runs in the background, and `PF` holds its process ID so you can stop it later. The last command prints `ok`: the readiness endpoint just ran a database query and it succeeded.
+   This is the command you just used, in a loop. It keeps the page footer, which names the Pod that answered:
 
-   <Aside type="note" title="If local port 8081 is already in use">
-   If `kubectl port-forward` reports `address already in use`, press Ctrl+C if the loop is still waiting. Then rerun this step with another local port, such as `8082:8080`, and use that port in every `localhost:8081` URL in this section.
-   </Aside>
-
-2. **Turn on the database outage in that one Pod:**
-
-   ```bash title="Enable the db_down Fault"
-   curl -s -X POST localhost:8081/faults -d '{"db_down": true}'; echo
-   curl -s -o /dev/null -w 'readyz: %{http_code}\n' localhost:8081/readyz
-   curl -s -o /dev/null -w 'healthz: %{http_code}\n' localhost:8081/healthz
+   ```text title="Example Output"
+     <footer class="wrap">cs312-todo v1.0.2 on orchestra-web-8fcd97879-4fdpl</footer>
+     <footer class="wrap">cs312-todo v1.0.2 on orchestra-web-8fcd97879-vkv2p</footer>
+     <footer class="wrap">cs312-todo v1.0.2 on orchestra-web-8fcd97879-vkv2p</footer>
    ```
 
-   The first command prints the Pod's new fault settings with `"db_down":true`. From now on every database call in this Pod fails, so `/readyz` returns `503` while `/healthz`, which never touches the database, still returns `200`. The fault lives only in this one Pod's process.
+   Both Pod names appear, in no fixed order: the Service spreads requests over its Pods. Leave this running, and place the window where you can see it. You will use it in this section and the next.
 
-3. **Watch the Pod's READY and RESTARTS columns:**
+2. **In your first terminal, see where the Service sends requests:**
 
-   ```bash title="Watch Web Pods"
-   kubectl get pods -l app=orchestra-web -w
+   ```bash title="Compare Pod IPs with the Service Endpoints"
+   kubectl get pods -o wide
+   kubectl describe service orchestra-web
    ```
 
-   Within about 15 seconds the Pod you picked drops to `0/1` in the `READY` column, while `RESTARTS` stays at `0` and `STATUS` stays `Running`. Stop the watch with Ctrl+C.
+   Each Pod has its own address in the `IP` column. In the Service output, find the `Endpoints` line: it lists the addresses of your two web Pods. Those are the Pods that receive requests.
 
-4. **Check what the Service now routes to:**
+3. **Break the database in one Pod:**
 
-   ```bash title="Inspect Endpoint Readiness"
-   kubectl get endpointslices -l kubernetes.io/service-name=orchestra-web -o custom-columns='POD:.endpoints[*].targetRef.name,READY:.endpoints[*].conditions.ready'
+   Copy the `IP` of one `orchestra-web` Pod (not `client`), then run:
+
+   ```bash title="Break One Pod"
+   POD_IP=PASTE_THE_IP
+   kubectl exec client -- wget -qO- --post-data '{"db_down": true}' http://$POD_IP:8080/faults; echo
    ```
 
-   Both Pods are still listed, but the one with the broken database shows `false`. The Service only sends traffic to endpoints marked ready.
+   The Service could pick either Pod, so this command uses the Pod's own address to reach exactly one. The reply contains `"db_down":true`.
 
-5. **Fetch the page through the Service again:**
+   **Now watch the second terminal.** Some requests now fail:
 
-   ```bash title="Fetch Through the Service"
-   kubectl exec client -- wget -qO- http://orchestra-web | grep '<h1>'
+   ```text title="Example Output"
+     <footer class="wrap">cs312-todo v1.0.2 on orchestra-web-8fcd97879-vkv2p</footer>
+   wget: server returned error: HTTP/1.1 503 Service Unavailable
+   command terminated with exit code 1
+     <footer class="wrap">cs312-todo v1.0.2 on orchestra-web-8fcd97879-vkv2p</footer>
    ```
 
-   You get the same heading as before, served by the healthy Pod. The switch was not instant: until the readiness probe had failed three times in a row, the Service could still send a request to the broken Pod, which would have answered `503`.
+   The failed requests went to the broken Pod. After about 15 seconds the failures stop, and only the other Pod's name appears.
 
-6. **Bring the database back and stop the port-forward:**
+4. **Once the failures have stopped, see what changed:**
 
-   ```bash title="Disable the db_down Fault"
-   curl -s -X POST localhost:8081/faults -d '{"db_down": false}'; echo
-   kill "$PF"
-   kubectl get pods -l app=orchestra-web
+   ```bash title="Check the Pods and the Endpoints"
+   kubectl get pods
+   kubectl describe service orchestra-web
    ```
 
-   The Pod you broke may still show `0/1` until its next readiness check. Run `kubectl get pods -l app=orchestra-web` again after about five seconds: both Pods show `1/1`, still with `0` restarts. The Pod rejoined the Service without being replaced.
+   The broken Pod shows `0/1` under `READY`, and its address is gone from the `Endpoints` line. Its readiness probe failed three times in a row, five seconds apart, so the Service stopped sending it requests. That is why the failures lasted about 15 seconds.
+
+   `RESTARTS` is still `0`. The liveness probe never failed, because the app itself is running fine.
+
+5. **Repair the database:**
+
+   ```bash title="Repair the Pod"
+   kubectl exec client -- wget -qO- --post-data '{"db_down": false}' http://$POD_IP:8080/faults; echo
+   ```
+
+   In the second terminal, the repaired Pod's name comes back within a few seconds. Kubernetes returned it to the Service without restarting it.
 
 </Steps>
 
 <ActivityQuestion>
-The readiness probe failed for as long as the database was down, yet Kubernetes never restarted the Pod. What would have happened if the liveness probe had also pointed at `/readyz`? Why is a restart the wrong response to a database outage, and what would it do to every replica if the database were shared?
+The readiness probe failed for as long as the database was down, yet Kubernetes never restarted the Pod. What would have happened if the liveness probe had also pointed at `/readyz`? Why is a restart the wrong response to a database outage?
 </ActivityQuestion>
 
 ---
 
 ## Watch the Control Loop Heal and Update Your App
 
-This section puts the control loop directly in front of you. You will delete one Pod, change the desired replica count, and roll out a configuration change while Kubernetes keeps the desired number of ready Pods behind the Service.
+Kubernetes keeps comparing what you asked for with what is running, and fixes any difference. Here you create three differences and watch it respond. Keep the second terminal running and visible.
 
 <Steps>
 
-1. **Delete one web Pod and watch the Deployment heal the gap:**
+1. **Delete a Pod and watch Kubernetes replace it:**
 
-   ```bash title="Delete One Web Pod and Watch the Deployment Heal the Gap"
-   kubectl get pods -l app=orchestra-web
-   WEB_POD=$(kubectl get pods -l app=orchestra-web -o jsonpath='{.items[0].metadata.name}')
-   kubectl delete pod "$WEB_POD"
-   kubectl get pods -l app=orchestra-web -w
+   Copy the name of one `orchestra-web` Pod from `kubectl get pods`, then run both commands together:
+
+   ```bash title="Delete One Pod"
+   kubectl delete pod POD_NAME --wait=false
+   kubectl get pods -w
    ```
 
-   The delete command returns once the old Pod is gone. By then, a replacement with a new name is already starting or running. Stop the watch with Ctrl+C once two Pods show `1/1`. When deletion begins, Kubernetes marks the Pod unready for normal Service traffic and updates EndpointSlice conditions so load balancers stop using it as a ready backend while it is shutting down. Applications that need connection draining still need to handle shutdown gracefully.
+   `--wait=false` returns immediately, so you can watch what happens next. `-w` keeps printing a new line each time a Pod changes. The Pod you deleted shows `Terminating`, and a Pod with a new name is already starting. You asked for two, so Kubernetes made another.
 
-2. **Scale the Deployment manually to three replicas:**
+   When the new Pod shows `1/1`, press Ctrl+C. In the second terminal, the deleted Pod's name has disappeared, the new one has taken its place, and the page kept answering.
 
-   ```bash title="Scale the Deployment Manually to Three Replicas"
+2. **Ask for three Pods:**
+
+   ```bash title="Scale to Three Pods"
    kubectl scale deployment orchestra-web --replicas=3
-   kubectl get pods -l app=orchestra-web
+   kubectl get pods -w
    ```
 
-   This is still declarative. You are not starting a third Pod directly. You are changing the desired replica count and letting Kubernetes do the work.
+   A third Pod appears and becomes `1/1` within a few seconds. Press Ctrl+C. A third name now shows up in the second terminal. You did not start a Pod yourself: you changed the number, and Kubernetes did the rest.
 
-3. **Update the web message and apply it:**
+3. **Change the message, and see that the page does not change:**
 
-   Open `web-config.yaml` and replace the `message` value with:
+   Open `web-config.yaml` and replace the `message` value, keeping the quotes:
 
-   ```text title="Updated Web Message"
-   Rolling updates keep this page online while the desired state changes.
+   ```yaml title="web-config.yaml"
+     message: "Rolling updates keep this page online."
    ```
 
-   Then apply:
+   Apply the file and fetch the heading:
 
-   ```bash title="Apply Kubernetes Manifest"
+   ```bash title="Apply the New Message"
    kubectl apply -f web-config.yaml
+   kubectl exec client -- wget -qO- http://orchestra-web | grep '<h1>'
    ```
 
-   Nothing visible changes yet because the container reads `MESSAGE` from the ConfigMap only when it starts. The Deployment template has not changed, so there is no automatic rollout from this ConfigMap update by itself.
+   You still get the **old** message. That is expected: the ConfigMap has changed, but the app read it only once, when its Pod started. The running Pods need to be replaced.
 
-4. **Roll the Deployment so new Pods pick up the new desired content:**
+4. **Replace the Pods and watch the switch:**
 
-   ```bash title="Restart Web Deployment"
+   ```bash title="Restart the Deployment"
    kubectl rollout restart deployment/orchestra-web
    kubectl rollout status deployment/orchestra-web
    ```
 
-   Because the Deployment strategy allows one surge Pod and zero unavailable Pods, Kubernetes can replace the old replicas without dropping the whole service at once. A request that was already on its way to a terminating Pod can still fail; the `preStop` sleep narrows that window but does not close it.
+   Watch the second terminal while this runs. Within a few seconds, the three old Pod names give way to three new ones. Kubernetes starts a new Pod, waits until it is ready, and only then removes an old one, so the page stays available the whole time.
 
-5. **Confirm that the page shows the new message:**
+5. **Fetch the heading again:**
 
-   ```bash title="Verify the Updated Heading"
+   ```bash title="Fetch the New Heading"
    kubectl exec client -- wget -qO- http://orchestra-web | grep '<h1>'
    ```
 
-   The heading keeps your identifier and now ends with the rolling-update message. Every Pod behind the Service was replaced, and the Service name you used did not change.
+   Now you get the **new** message. Go to the second terminal and stop the loop with Ctrl+C.
 
 </Steps>
 
 <ActivityQuestion>
-Why did editing the ConfigMap not start a rollout, when editing the Deployment would have? Suppose a teammate edits a ConfigMap in production and skips the restart. A week later, one node fails and half of the Pods are replaced. What do users see, and how could you make a configuration change trigger a rollout by itself?
+You changed the ConfigMap, but the page stayed the same until you restarted the Pods. Suppose a teammate changes a ConfigMap in production and forgets the restart. A week later, one of the three Pods is deleted and replaced. What do users see?
 </ActivityQuestion>
 
 ---
 
 ## Publish the Page Through Ingress
 
-The Service is still internal to the cluster. An Ingress gives it one external HTTP entry point and can route many hostnames and paths to different Services, so clients never need to know a node address or a high-numbered port.
+So far, only the client Pod can reach the app. An Ingress opens an HTTP entry point into the cluster, so your browser can reach it too.
 
 <Steps>
 
@@ -519,7 +519,7 @@ The Service is still internal to the cluster. An Ingress gives it one external H
                      number: 80
    ```
 
-   The Ingress object declares how HTTP traffic entering the cluster should be routed: every path goes to the `orchestra-web` Service on port 80. The ingress controller you enabled at the start does the actual forwarding.
+   This sends every path to the `orchestra-web` Service on port 80. The ingress addon you enabled at the start does the actual forwarding.
 
 2. **Apply the Ingress:**
 
@@ -527,28 +527,20 @@ The Service is still internal to the cluster. An Ingress gives it one external H
    kubectl apply -f web-ingress.yaml
    ```
 
-3. **Start the minikube tunnel in a second terminal and leave it running:**
+3. **In your second terminal, start the minikube tunnel:**
 
-   ```bash title="Start Minikube Tunnel"
+   ```bash title="Second Terminal: Start the Tunnel"
    minikube tunnel
    ```
 
-   Leave that command running while you finish this section. On macOS it may ask for your password because it needs permission to create network routes.
+   The tunnel connects your laptop to the cluster. On macOS it may ask for your password, because it needs permission to use port 80. Leave it running.
 
-4. **In your original terminal, wait for the Ingress to report an address:**
-
-   ```bash title="Wait for Ingress Address"
-   kubectl get ingress
-   ```
-
-   On Linux, an IP address will appear in the `ADDRESS` column within a few seconds. On macOS, the `ADDRESS` column may stay empty even while the tunnel is working correctly; the address to use in the next step is `127.0.0.1` regardless.
-
-5. **Fetch the page through the Ingress endpoint:**
+4. **In your first terminal, fetch the page through the Ingress:**
 
    <Tabs syncKey="os">
    <TabItem label="macOS / Windows">
 
-   ```bash title="Macos / Windows"
+   ```bash title="macOS / Windows"
    curl -s http://127.0.0.1/ | grep '<h1>'
    ```
 
@@ -556,17 +548,21 @@ The Service is still internal to the cluster. An Ingress gives it one external H
    <TabItem label="Linux">
 
    ```bash title="Linux"
-   curl -s "http://$(kubectl get ingress orchestra-web -o jsonpath='{.status.loadBalancer.ingress[0].ip}')/" | grep '<h1>'
+   curl -s http://$(minikube ip)/ | grep '<h1>'
    ```
 
    </TabItem>
    </Tabs>
 
-   You should now see the same personalized heading you saw earlier, this time reached through the ingress controller rather than from inside the cluster.
+   You should see the same heading as before. This time the request came from your laptop, not from inside the cluster. If you see `404 Not Found`, the Ingress is still starting: wait a few seconds and run the command again.
 
-6. **Open the same URL in a browser and leave the page visible:**
+5. **Open the page in your browser:**
 
-   The page heading should show your identifier and the updated rolling-update message, above the five demo tasks. This is the clean, visible end state for the activity: a real app, served through Kubernetes, with your own text on it. If you add a task and reload a few times, it appears and disappears: each replica keeps its own in-memory database. The first extra below runs the same app with a volume, so its tasks persist.
+   Go to `http://127.0.0.1/` on macOS or Windows. On Linux, use the address that `minikube ip` prints.
+
+   Your ONID and your new message are in the heading, above five demo tasks. Reload a few times and look at the footer: the Pod name changes, because the Service is still spreading requests over your three Pods.
+
+   If you add a task, it may disappear when you reload. Each Pod keeps its own list in memory. The first extra below fixes that with a volume.
 
 </Steps>
 
@@ -768,7 +764,7 @@ In class, you restarted the Deployment to pick up new configuration. This extra 
    kubectl exec client -- wget -qO- http://orchestra-web | grep '<h1>'
    ```
 
-   The image should be back to `ghcr.io/adulbrich/cs312-todo:v1`, while the heading should still show the updated rolling-update message. The rollback changed the Deployment template, but it did not revert the separate ConfigMap object.
+   The image should be back to `ghcr.io/adulbrich/cs312-todo:v1`, while the heading should still show the message you set in class. The rollback changed the Deployment template, but it did not revert the separate ConfigMap object.
 
 </Steps>
 
@@ -946,10 +942,10 @@ Once you have verified the Ingress page and finished any extras you want to do, 
 
    ```bash title="Reset Your Current Kubectl Namespace to Default"
    kubectl config set-context --current --namespace=default
-   kubectl config view --minify -o 'jsonpath={..namespace}'; echo
+   kubectl config get-contexts
    ```
 
-   The final command should print `default`. This keeps later `kubectl` commands from pointing at a namespace that no longer exists.
+   The row marked with `*` should show `default` under `NAMESPACE`. This keeps later `kubectl` commands from pointing at a namespace that no longer exists.
 
 </Steps>
 
