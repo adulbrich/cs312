@@ -7,7 +7,6 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import mermaid from "astro-mermaid";
 import starlightLinksValidator from "starlight-links-validator";
-import starlightPageActions from "starlight-page-actions";
 
 const isVercelBuild =
 	process.env.VERCEL === "1" || process.env.VERCEL === "true";
@@ -49,21 +48,10 @@ export default defineConfig({
 					},
 				},
 			},
-			plugins: [
-				starlightLinksValidator(),
-				starlightPageActions({
-					baseUrl: "https://cs312.alexulbrich.com",
-					actions: {
-						markdown: false,
-						custom: {
-							grok: {
-								label: "Open in Grok",
-								href: "https://grok.com/?q=",
-							},
-						},
-					},
-				}),
-			],
+			plugins: [starlightLinksValidator()],
+			components: {
+				PageTitle: "./src/components/PageTitle.astro",
+			},
 			title: "CS 312 System Administration",
 			social: [
 				{

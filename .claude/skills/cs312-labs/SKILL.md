@@ -62,23 +62,45 @@ title: "Short, Verb-Phrase Title (Tool or Technique)"
 description: "Gerald's situation in one or two punchy sentences. Often includes a quote or concrete consequence."
 sidebar:
   order: <number matching the lab's week/sequence>
+assessment:
+  points: <sum of the points in the Questions section>
 ---
 ```
 
+- `assessment` feeds the header under the title. See **Assessment Header** below.
 - `description` is the Pinnacle Provisions hook, not a technical summary. It should make the reader feel the business problem immediately.
 - Set `draft: true` while developing. Only the instructor removes it. See **Draft Flag Policy** above.
 - Do not use emdashes in `description` or anywhere else.
+
+## Assessment Header
+
+Every lab shows AI policy, collaboration, grading and submission under its title, rendered from `src/lib/assessment.ts`. That file holds the `labs` defaults and the allowed values; read it before overriding anything.
+
+- **`points` is required** for a lab graded on points. Update it whenever question points change.
+- **Override only the exceptions**, and only when the instructor asks: `ai`, `collaboration`, `submission`, `grading`. Lab Setup is the full example:
+
+  ```yaml
+  assessment:
+    ai: allowed
+    collaboration: individual
+    submission: ta-check-lab-2
+    grading: complete-or-incomplete
+  ```
+
+- The sign-off and make-up lines appear when `submission` is `paper-in-lab`, the default.
+- When no value fits, add one to `src/lib/assessment.ts`. To change a rule for every lab, change the folder default there.
+- `assessment: false` hides the header. It is for the introduction page only.
+
+The header is the only place a lab states these rules. The body covers what the header cannot, such as how to pass Lab Setup's TA check.
 
 ## Imports
 
 ```mdx
 import { Steps, Aside } from '@astrojs/starlight/components';
-import LabSubmissionNote from '/src/components/LabSubmissionNote.astro';
 ```
 
 - **Steps**: required for every procedural sequence. Every numbered action goes inside a `<Steps>` block.
 - **Aside**: for warnings, tips, and notes about the immediate step. Always include a `title` attribute.
-- **LabSubmissionNote**: placed immediately after the opening paragraph, before any section heading.
 
 Do NOT import `ActivityQuestion`, `HistoricalNote`, `RubricTable`, or `FigureWithCaption` in labs.
 
@@ -168,10 +190,6 @@ Keep it to 2-4 sentences. Do not explain how the tool works; the lecture did tha
 - Opening with "In this lab, we will..." (too passive, no story)
 - Explaining the tool conceptually (lecture already did this)
 - Mentioning future labs or assignments
-
-### LabSubmissionNote
-
-Place `<LabSubmissionNote />` on its own line immediately after the opening paragraph, before `## Before You Start`. No blank line between the paragraph and the component.
 
 ### Before You Start
 
@@ -351,6 +369,14 @@ Every lab is a chapter in a running story about Pinnacle Provisions, a restauran
 
 When writing a story beat, maintain continuity with what happened in the previous lab. Do not contradict the established facts of the narrative.
 
+## AI Use
+
+`src/content/docs/practicalities/ai-policy.mdx` sets the rule for labs: ask questions, don't get answers. Write every lab so a student can follow it:
+
+- Tutorial steps have students type the commands and write the files themselves, with agents and AI code completion turned off.
+- Questions ask for what the student observed on their own system, so the answer comes from doing the lab.
+- A lab follows the default rule unless the instructor asks for an exception. State an exception with `assessment.ai` in the frontmatter (see **Assessment Header**).
+
 ## Timing Guidance
 
 Design labs to fit within 1 hour 50 minutes with time for questions and TA support.
@@ -413,7 +439,7 @@ This orients students who may have missed a lab or restarted their AWS session.
 - **ActivityQuestion component** (activities only).
 - **HistoricalNote component** (lecture notes only).
 - **Deep conceptual explanations**: the lecture covered these. A definition is fine; a discussion of design history is not.
-- **Canvas submission mechanics**: `<LabSubmissionNote />` handles this automatically. Do not write "submit to Canvas" or explain point totals.
+- **Canvas submission mechanics**: the assessment header handles this automatically. Do not write "submit to Canvas" or explain point totals.
 - **Instructions for prior lab setup**: do not re-explain how to SSH into an EC2 instance after Lab 1 has covered it.
 - **Premature forward references**: do not explain concepts from future lectures in the current lab.
 

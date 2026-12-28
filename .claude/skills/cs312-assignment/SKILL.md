@@ -70,6 +70,32 @@ The `title` prefix is always `Ops N:` where N is the assignment number. The desc
 
 While the assignment is in development, set `draft: true` in the frontmatter. Only the instructor removes it. See **Draft Flag Policy** above.
 
+## Assessment Header
+
+Every assignment shows AI policy, collaboration, grading and submission under its title, rendered from `src/lib/assessment.ts`. That file holds the `assignments` defaults and the allowed values; read it before overriding anything.
+
+- **An Ops assignment needs no `assessment` frontmatter.** Its points are summed from the rubric TSV the page imports.
+- **A page without a rubric TSV** sets `assessment.points`, or a `grading` other than `points`. The build fails if it has neither, or if it sets `points` alongside a TSV.
+- **Override only the exceptions**: `ai`, `collaboration`, `submission`, `grading`. For example:
+
+  ```yaml
+  # Peer review or revision, graded for completeness.
+  # Override submission too if the page asks for no video.
+  assessment:
+    grading: completeness
+  ```
+
+  ```yaml
+  # Ownership meeting
+  assessment:
+    ai: not-applicable
+    submission: book-then-attend
+    points: <N>
+  ```
+
+- When no value fits, add one to `src/lib/assessment.ts`. To change a rule for every assignment, change the folder default there.
+- `assessment: false` hides the header. It is for the introduction page only.
+
 ## Imports
 
 ```mdx
@@ -78,7 +104,7 @@ import RubricTable from '../../../components/RubricTable.astro'
 import rubricTsv from '../../../../canvas/assignments/assignment-N-rubrics.tsv?raw'
 ```
 
-Only import `Aside` if you actually use it. Always import `RubricTable` and the rubric TSV. Never import `Steps`, `ActivityQuestion`, `LabSubmissionNote`, or `HistoricalNote` in assignments.
+Only import `Aside` if you actually use it. Always import `RubricTable` and the rubric TSV. Never import `Steps`, `ActivityQuestion`, or `HistoricalNote` in assignments.
 
 ## Learning Objectives Comment Block
 
@@ -244,7 +270,7 @@ End the Hints section with a sentence affirming student autonomy on implementati
 ```markdown
 ## What You'll Submit
 
-1. **[Document type] (PDF)** [description of what it covers, operator-facing standard]
+1. **[Document type] (PDF)** [description of what it covers, operator-facing standard]. The PDF must also include an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
 2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
    1. [Checkpoint 1 description]
    2. [Checkpoint 2 description]
@@ -254,7 +280,7 @@ End the Hints section with a sentence affirming student autonomy on implementati
 
 Every assignment has exactly two deliverables: a PDF and a narrated screen recording. Both are always present.
 
-**PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions."
+**PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions." Always requires the AI use note, worded as in the template. The note carries no points, so it has no rubric criterion.
 
 **Video:** Always max 3 minutes. Always requires MOTD with name or student ID. Always requires timestamps submitted alongside the video (not embedded in the video). Always has exactly 4 timestamped checkpoints. Each checkpoint must be a specific observable action with a specific expected output; it cannot be vague.
 
