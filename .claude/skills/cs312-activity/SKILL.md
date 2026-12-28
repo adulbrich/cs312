@@ -83,6 +83,21 @@ sidebar:
 
 - Set `draft: true` while developing. Only the instructor removes it. See **Draft Flag Policy** above.
 
+## Assessment Header
+
+Every activity shows AI policy, collaboration, grading and submission under its title, rendered from `src/lib/assessment.ts`. That file holds the `activities` defaults and the allowed values; read it before overriding anything.
+
+- **Most activities need no `assessment` frontmatter.** They are graded for completeness, so they carry no points.
+- **Override only the exceptions**, and only when the instructor asks: `ai`, `collaboration`, `submission`, `grading`. For example, an activity done in groups:
+
+  ```yaml
+  assessment:
+    collaboration: groups
+  ```
+
+- When no value fits, add one to `src/lib/assessment.ts`. To change a rule for every activity, change the folder default there.
+- `assessment: false` hides the header. It is for the introduction page only.
+
 ## Imports
 
 Only import components you actually use:
@@ -99,7 +114,7 @@ import LetterList from '/src/components/LetterList.astro';
 - **Aside**: tips, notes, cautions about the immediate step. Use sparingly; if the information is critical, it belongs in the step prose itself.
 - **Tabs/TabItem**: use when instructions genuinely differ by OS or architecture (macOS/Linux/Windows, or x86-64/ARM). Use `syncKey` to sync tabs across sections: `<Tabs syncKey="os">`.
 
-Do NOT import `HistoricalNote`, `RubricTable`, or `LabSubmissionNote` in activities.
+Do NOT import `HistoricalNote` or `RubricTable` in activities.
 
 ## AI Summary Block
 

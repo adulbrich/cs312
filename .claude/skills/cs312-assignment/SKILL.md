@@ -70,6 +70,32 @@ The `title` prefix is always `Ops N:` where N is the assignment number. The desc
 
 While the assignment is in development, set `draft: true` in the frontmatter. Only the instructor removes it. See **Draft Flag Policy** above.
 
+## Assessment Header
+
+Every assignment shows AI policy, collaboration, grading and submission under its title, rendered from `src/lib/assessment.ts`. That file holds the `assignments` defaults and the allowed values; read it before overriding anything.
+
+- **An Ops assignment needs no `assessment` frontmatter.** Its points are summed from the rubric TSV the page imports.
+- **A page without a rubric TSV** sets `assessment.points`, or a `grading` other than `points`. The build fails if it has neither, or if it sets `points` alongside a TSV.
+- **Override only the exceptions**: `ai`, `collaboration`, `submission`, `grading`. For example:
+
+  ```yaml
+  # Peer review or revision, graded for completeness.
+  # Override submission too if the page asks for no video.
+  assessment:
+    grading: completeness
+  ```
+
+  ```yaml
+  # Ownership meeting
+  assessment:
+    ai: not-applicable
+    submission: book-then-attend
+    points: <N>
+  ```
+
+- When no value fits, add one to `src/lib/assessment.ts`. To change a rule for every assignment, change the folder default there.
+- `assessment: false` hides the header. It is for the introduction page only.
+
 ## Imports
 
 ```mdx
@@ -78,7 +104,7 @@ import RubricTable from '../../../components/RubricTable.astro'
 import rubricTsv from '../../../../canvas/assignments/assignment-N-rubrics.tsv?raw'
 ```
 
-Only import `Aside` if you actually use it. Always import `RubricTable` and the rubric TSV. Never import `Steps`, `ActivityQuestion`, `LabSubmissionNote`, or `HistoricalNote` in assignments.
+Only import `Aside` if you actually use it. Always import `RubricTable` and the rubric TSV. Never import `Steps`, `ActivityQuestion`, or `HistoricalNote` in assignments.
 
 ## Learning Objectives Comment Block
 

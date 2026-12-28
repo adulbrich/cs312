@@ -1,0 +1,68 @@
+---
+import { resolveAssessment } from "../lib/assessment";
+
+const files = import.meta.glob<string>("/canvas/assignments/*.tsv", {
+	query: "?raw",
+	import: "default",
+	eager: true,
+});
+const rubrics = Object.fromEntries(
+	Object.entries(files).map(([path, tsv]) => [path.split("/").pop(), tsv]),
+);
+
+const rules = resolveAssessment(Astro.locals.starlightRoute.entry, rubrics);
+---
+
+{rules && (
+  <section
+    aria-label="Assessment rules"
+    data-pagefind-ignore
+    class="mt-6 rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-3 text-sm"
+  >
+    <dl class="assessment-rules">
+      <dt>AI policy</dt>
+      <dd>
+        {rules.ai}
+        {rules.linkAiPolicy && (
+          <>{" "}(<a href="/practicalities/ai-policy/">full AI policy</a>)</>
+        )}
+      </dd>
+      <dt>Collaboration</dt>
+      <dd>{rules.collaboration}</dd>
+      <dt>Grading</dt>
+      <dd>{rules.grading}</dd>
+      <dt>Submission</dt>
+      <dd>{rules.submission}</dd>
+      {rules.inLab && (
+        <>
+          <dt>Sign-off</dt>
+          <dd>Your TA checks that every question is answered</dd>
+          <dt>Make-up</dt>
+          <dd>In week 10, or ask your TA about attending another section in weeks 2 to 9</dd>
+        </>
+      )}
+    </dl>
+  </section>
+)}
+
+<style>
+  .assessment-rules {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.375rem 1rem;
+    margin: 0;
+  }
+
+  dt {
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  a {
+    color: var(--sl-color-text-accent);
+  }
+</style>

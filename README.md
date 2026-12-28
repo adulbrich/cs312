@@ -93,7 +93,6 @@ All commands are run from the root of the project, from a terminal:
 - [Starlight Getting Started](https://starlight.astro.build/getting-started/) -- Astro template
 - [TailwindCSS](https://tailwindcss.com/) -- for styling
 - [Svelte](https://svelte.dev/docs/svelte/overview) -- for reactive components
-- [Starlight Page Actions](https://github.com/dlcastillop/starlight-page-actions), or alternatively [Starlight Contextual Menu](https://github.com/corsfix/starlight-contextual-menu)
 - [Starlight Links Validator](https://github.com/HiDeoo/starlight-links-validator)
 - [How to create an Astro LaTeX component](https://danidiaztech.com/create-astro-latex-component/) -- LaTeX component
 - [KaTeX: The fastest math typesetting library for the web.](https://katex.org/) -- LaTeX component
