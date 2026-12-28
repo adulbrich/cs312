@@ -1,6 +1,6 @@
 ---
 title: 'Ops 4: Container Orchestration'
-description: 'Migrate your containerized Minecraft server from Docker/Compose to Kubernetes (k3s) on EC2 while preserving state and demonstrating operational controls.'
+description: 'Migrate your Minecraft server from your container runtime setup to Kubernetes (k3s) on EC2 while preserving state and demonstrating operational controls.'
 sidebar:
   order: 4
 ---
@@ -23,14 +23,14 @@ order: 4
 prereq_assignment: minecraft-3-infrastructure-automation
 prereq_lectures: container-orchestration, network-services-and-application-delivery, incident-response-and-postmortems
 prereq_labs: first-container-orchestration-deployment, cluster-operations
-new_scope: migration of the existing Minecraft service from Docker Compose to Kubernetes with declarative operations and controlled recovery
+new_scope: migration of the existing Minecraft service from the student's container runtime setup to Kubernetes with declarative operations and controlled recovery
 persistent_requirements: AWS Academy only; reuse the pinned ECR artifact chain; S3 backup and restoreability; cost controls documented; minimize public exposure; AI use note in the PDF
 story_beat: leadership mandates a Kubernetes migration for the already-running Minecraft service
 */}
 
 The VP of Engineering attended KubeCon and came back a changed person. A company-wide Slack message confirmed that "all services will migrate to Kubernetes by Q3." When you pointed out that the Minecraft server is not a business-critical production service, you were told that "all means all." There was a follow-up message clarifying that this includes the Minecraft server specifically.
 
-Your Docker Compose deployment from Ops 3 works, but it still assumes one host, one runtime, and an application-layer recovery story that lives mostly outside the orchestrator. You are not being asked to rebuild the service from scratch. You *are* being asked to migrate that existing Minecraft deployment onto Kubernetes in a controlled way: preserve the artifact chain, preserve the world data, and add the declarative rollout and recovery controls leadership now expects.
+Your container deployment from Ops 3 (Compose, `docker run`, or a systemd unit) works, but it still assumes one host, one runtime, and an application-layer recovery story that lives mostly outside the orchestrator. You are not being asked to rebuild the service from scratch. You *are* being asked to migrate that existing Minecraft deployment onto Kubernetes in a controlled way: preserve the artifact chain, preserve the world data, and add the declarative rollout and recovery controls leadership now expects.
 
 <Aside type="note" title="Should You Choose Kubernetes for a Minecraft Server?">
 Not if your main goal is horizontal scaling of one shared Minecraft world. A single Minecraft server is a stateful workload, and multiple interchangeable replicas are usually not meaningful the way they are for a stateless web service. In this assignment, Kubernetes is being used for declarative deployment, restart behavior, rollouts, rollback, and operational recovery, not because it is the simplest possible platform for Minecraft.
@@ -46,9 +46,9 @@ Not if your main goal is horizontal scaling of one shared Minecraft world. A sin
 ## Constraints (AWS Academy)
 
 - You must use AWS Academy resources only.
-- Start from your Ops 3 baseline: reuse or adapt your Terraform/OpenTofu project, pinned ECR image source, S3 backup location, and IAM instance profile pattern.
+- Start from your Ops 3 baseline: reuse or adapt your infrastructure as code (IaC), pinned ECR image source, S3 backup location, and IAM instance profile pattern.
 - Kubernetes must run on EC2; use k3s unless your instructor explicitly approves an alternative.
-- Infrastructure must be provisioned via Terraform/OpenTofu.
+- Infrastructure must be provisioned with the IaC from your Ops 3 baseline (Terraform or OpenTofu recommended).
 - Use an IAM instance profile for AWS access from the EC2 host, including S3 backup access and any ECR authentication path you configure. Do not hardcode AWS credentials in manifests, Kubernetes Secrets, or environment variables.
 - Minimize public exposure: restrict SSH access to a known source, and open only ports required for Minecraft.
 - Document cost controls: instance size, stop schedule, and at least one additional guardrail.
@@ -58,8 +58,8 @@ Not if your main goal is horizontal scaling of one shared Minecraft world. A sin
 
 ### A. Provisioning
 
-- Terraform/OpenTofu provisions an EC2 host that runs k3s.
-- Start from your Ops 3 infrastructure code. You may refactor Docker/Compose-specific host setup into k3s bootstrap, but the deployment must remain rebuildable from code.
+- Your IaC provisions an EC2 host that runs k3s.
+- Start from your Ops 3 infrastructure code. You may refactor your container runtime setup into k3s bootstrap, but the deployment must remain rebuildable from code.
 - You may reuse Ansible or cloud-init for node bootstrap and backup/restore plumbing, but workload configuration must live in Kubernetes manifests or Helm values rather than ad hoc shell commands.
 - Security Group rules are minimal and justified: SSH restricted to a known source; TCP 25565 open for Minecraft; no unnecessary ports.
 
@@ -91,6 +91,8 @@ You must demonstrate all of the following:
   - **Resource exhaustion**: simulate a resource constraint (e.g., set extremely low memory limits); show OOM or restart detection and recovery.
 - During the drill, show at least one authoritative Kubernetes diagnostic view appropriate to the failure, such as `kubectl describe`, `kubectl get events`, `kubectl rollout status/history`, or `kubectl logs`.
 
+A GitOps controller (Argo CD, Flux) is an accepted delivery path. Show rollback as a Git revert that the controller reconciles.
+
 ### E. Documentation
 
 Your PDF must be usable by another operator with no prior knowledge of your setup. Required sections:
@@ -98,14 +100,14 @@ Your PDF must be usable by another operator with no prior knowledge of your setu
 - Architecture diagram showing EC2, k3s, all Kubernetes resources (Deployment or StatefulSet, Service, PVC, ConfigMap/Secret), ECR, and S3.
 - Runbook covering: deployment procedure, service exposure on 25565, rollout/rollback steps, backup procedure, and step-by-step restore from S3.
 - Tradeoff notes justifying your workload controller choice, persistence approach, service exposure choice, probe configuration, and resource limits.
-- Link to your version control repository and a concise file map identifying the exact submission files. This must cover the Terraform/OpenTofu code, Kubernetes manifests or Helm values, and any supporting automation you used (for example: Ansible, cloud-init, scripts). You may also include selected code blocks in the PDF, but the grader must be able to locate the exact submitted configuration quickly.
+- Link to your version control repository and a concise file map identifying the exact submission files. This must cover your IaC code, Kubernetes manifests or Helm values, and any supporting automation you used (for example: Ansible, cloud-init, scripts). You may also include selected code blocks in the PDF, but the grader must be able to locate the exact submitted configuration quickly.
 - Teardown checklist to prevent runaway cost after the assignment ends.
 
 ## Hints
 
 k3s is a lightweight Kubernetes distribution designed for single-node operation, but stateful workloads like Minecraft require careful configuration.
 
-- You can and should reuse your Ops 3 Terraform, IAM instance profile pattern, S3 backup location, and image pipeline. The new work here is replacing Docker Compose with Kubernetes resources, not inventing a second artifact chain.
+- You can and should reuse your Ops 3 IaC, IAM instance profile pattern, S3 backup location, and image pipeline. The new work here is replacing your container runtime setup with Kubernetes resources, not inventing a second artifact chain.
 - k3s uses `containerd` as its container runtime. Your ECR images push and pull normally, but k3s still needs an authentication path for private ECR pulls. On EC2, prefer a [node-level approach](https://kubernetes.io/docs/tasks/administer-cluster/kubelet-credential-provider/) that uses the attached IAM instance profile to obtain short-lived ECR credentials at pull time. If you instead use a Kubernetes `imagePullSecret`, treat it as a fallback and document how the temporary ECR token is created and refreshed.
 - Minecraft does not expose a standard HTTP health endpoint. A TCP socket probe (`tcpSocket: { port: 25565 }`) is an acceptable baseline when your chosen server image exposes no stronger health signal, but document the limitation: an open port is weaker evidence than true application readiness.
 - Minecraft startup can be slow, especially when loading a world. A `startupProbe`, or conservative liveness/readiness timing, can prevent Kubernetes from killing the server during JVM warmup.
