@@ -74,7 +74,7 @@ Do not edit `schedule.mdx` without stating the proposed change first and getting
 
 ```yaml
 ---
-title: "Short, Action-Oriented Title"
+title: "Topic (Tool)"
 description: "One sentence describing what the student will do and what they will end up with."
 sidebar:
   order: <number matching the linked lecture's order>
@@ -82,6 +82,12 @@ sidebar:
 ```
 
 - Set `draft: true` while developing. Only the instructor removes it. See **Draft Flag Policy** above.
+
+### Title and Slug
+
+- **Title:** "Topic (Tool)". The topic names the task, not just the tool: "Virtual Machine Setup (VirtualBox)", not "VirtualBox". Join two tools with a plus sign: "(UFW + Fail2Ban)". Leave the suffix out when no tool defines the activity ("Rack Build Specification").
+- **Slug:** the filename, which is the only place the slug is written. It is the kebab-case title without the "(Tool)" suffix and without any subtitle after a colon. Shorten a slug longer than five words to its core topic.
+- **Renames** land between terms, never during one, and need no redirects. Update every link, every `ai-summary` field and `scripts/generate-pdfs.sh`. The links validator does not read MDX comments, so search for the old slug and the old title as well.
 
 ## Assessment Header
 
@@ -123,7 +129,6 @@ Every activity starts with an `ai-summary` MDX comment immediately after the imp
 ```mdx
 {/* ai-summary
 type: activity
-slug: <filename without .mdx>
 order: <sidebar.order matching the paired lecture>
 paired_lecture: <lecture slug>
 practices: <concepts from the paired lecture being practiced; semicolon-separated; one line>
@@ -140,12 +145,11 @@ Rules:
 - `output` is the concrete end state: the parts list, the configured VM, the working service, the completed dashboard.
 - Update the block whenever the paired lecture, practiced concepts, or prerequisites change.
 
-**Example** (`hardware-build-spec.mdx`):
+**Example** (`hardware-build-specification.mdx`):
 
 ```mdx
 {/* ai-summary
 type: activity
-slug: hardware-build-spec
 order: 1
 paired_lecture: hardware-fundamentals
 practices: socket/chipset/memory compatibility; QVL checking; form factor and case constraints; TDP and PSU sizing
@@ -183,7 +187,7 @@ By the end of this exercise, you will have directly touched every layer of a Lin
 **Another example:**
 
 ```text
-This activity puts into practice the concepts from the [Networking Fundamentals (LAN/WAN)](/lectures/networking-fundamentals-lan-wan/) lecture.
+This activity puts into practice the concepts from the [Networking Fundamentals](/lectures/networking-fundamentals/) lecture.
 Instead of simulating a network, you will investigate a real one: the network your machine is connected to right now.
 By the end, you will be able to sit at any Linux machine, answer the question "what is this machine's network situation?", and trace a packet from the shell prompt to the public internet and back.
 ```

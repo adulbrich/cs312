@@ -58,7 +58,7 @@ Do not edit `schedule.mdx` without stating the proposed change first and getting
 
 ```yaml
 ---
-title: "Short, Verb-Phrase Title (Tool or Technique)"
+title: "Topic (Tool)"
 description: "Gerald's situation in one or two punchy sentences. Often includes a quote or concrete consequence."
 sidebar:
   order: <number matching the lab's week/sequence>
@@ -71,6 +71,12 @@ assessment:
 - `description` is the Pinnacle Provisions hook, not a technical summary. It should make the reader feel the business problem immediately.
 - Set `draft: true` while developing. Only the instructor removes it. See **Draft Flag Policy** above.
 - Do not use emdashes in `description` or anywhere else.
+
+### Title and Slug
+
+- **Title:** "Topic (Tool)", for example "First Infrastructure Stack (Terraform)". Join two tools with a plus sign: "(ECR + S3)". The exceptions are "The Bare Metal" and "Lab Setup: Cloud Environment (AWS Academy)".
+- **Slug:** the filename, which is the only place the slug is written. It is the kebab-case title without the "(Tool)" suffix and without any subtitle after a colon. Shorten a slug longer than five words to its core topic. The instructor chose one exception: `image-registry-backups-and-version-switching`.
+- **Renames** land between terms, never during one, and need no redirects. Update every link, every `ai-summary` field and `scripts/generate-pdfs.sh`. The links validator does not read MDX comments, so search for the old slug and the old title as well.
 
 ## Assessment Header
 
@@ -126,7 +132,6 @@ Directly after the LOs comment, include an `ai-summary` MDX comment. This is a t
 ```mdx
 {/* ai-summary
 type: lab
-slug: <filename without .mdx>
 order: <sidebar.order>
 week: <week number in schedule.mdx, 1-10>
 prereq_lectures: <comma-separated slugs, or empty>
@@ -152,12 +157,11 @@ Rules:
 ```mdx
 {/* ai-summary
 type: lab
-slug: manual-web-server-deployment
 order: 3
 week: 2
 prereq_lectures: linux-server-planning-and-configuration, networking-fundamentals
-prereq_activities: server-service-configuration
-prereq_labs: cloud-environment-setup
+prereq_activities: manual-linux-installation
+prereq_labs: lab-setup
 tool: manual LAMP stack (Apache + PHP + MariaDB) on two EC2 instances
 story_beat: Gerald wants a WordPress site, daughter picked it, budget is zero
 */}

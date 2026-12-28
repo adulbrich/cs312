@@ -59,7 +59,7 @@ Do not edit `schedule.mdx` without stating the proposed change first and getting
 
 ```yaml
 ---
-title: "Ops N: Assignment Title"
+title: "Ops N: Topic"
 description: "One sentence describing the operational challenge the student will solve."
 sidebar:
   order: N
@@ -69,6 +69,12 @@ sidebar:
 The `title` prefix is always `Ops N:` where N is the assignment number. The description is a single sentence framing the operational challenge, not a learning objective.
 
 While the assignment is in development, set `draft: true` in the frontmatter. Only the instructor removes it. See **Draft Flag Policy** above.
+
+### Title and Slug
+
+- **Title:** "Ops N: Topic", for example "Ops 2: Containerized Minecraft Server".
+- **Slug:** the filename, which is the only place the slug is written. It is `minecraft-N-` followed by the kebab-case topic, without repeating "minecraft": `minecraft-2-containerized-server`. Shorten a slug longer than five words, prefix included, to its core topic: `minecraft-5-observability`.
+- **Renames** land between terms, never during one, and need no redirects. Update every link, every `ai-summary` field and `scripts/generate-pdfs.sh`. The links validator does not read MDX comments, so search for the old slug and the old title as well.
 
 ## Assessment Header
 
@@ -124,7 +130,6 @@ Directly after the LOs comment, include an `ai-summary` MDX comment. This is a t
 ```mdx
 {/* ai-summary
 type: assignment
-slug: <filename without .mdx>
 order: <sidebar.order>
 prereq_assignment: <slug of previous assignment, or "none">
 prereq_lectures: <comma-separated slugs, or empty>
@@ -150,11 +155,10 @@ Rules:
 ```mdx
 {/* ai-summary
 type: assignment
-slug: minecraft-1-manual-server
 order: 1
 prereq_assignment: none
 prereq_lectures: linux-server-planning-and-configuration, networking-fundamentals, system-security-and-hardening
-prereq_labs: cloud-environment-setup, manual-web-server-deployment
+prereq_labs: lab-setup, manual-web-server-deployment
 new_scope: manual operation of a persistent Linux service on EC2
 persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure
 story_beat: CEO mandates a company Minecraft server with zero budget and one assigned engineer

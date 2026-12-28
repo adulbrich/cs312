@@ -1,5 +1,5 @@
 ---
-title: "Measure Error Budget"
+title: "Error Budget Measurement (k6)"
 description: "Define a simple SLO, probe and stress-test a personalized Kubernetes service with k6, and compare how much error budget five controlled experiments spend."
 sidebar:
   order: 16
@@ -10,11 +10,10 @@ import ActivityQuestion from '/src/components/ActivityQuestion.astro';
 
 {/* ai-summary
 type: activity
-slug: sre-practice
 order: 16
 paired_lecture: reliability-engineering
 practices: SLI/SLO and error-budget definition for a user-visible HTTP service; k6 steady-state and ramping stress measurement with thresholds; saturation-knee discovery on a CPU-limited database-backed app; single-pod failure under load and bounded blast radius; full replica loss and user-visible budget burn; graceful degradation via NGINX fail-open fallback with a fast connect timeout; failed rollout with rollback and preserved availability; a fault-injected error rate on one replica spending budget while every Pod stays ready; post-experiment steady-state verification
-prereq_activities: minikube
+prereq_activities: local-kubernetes-deployment
 output: k6 summaries and kubectl output showing the student's ONID-named frontend and backend services stayed within or spent error budget during a stress ramp and five controlled experiments, then returned to steady state
 */}
 
@@ -22,7 +21,7 @@ This activity puts into practice the concepts from the [Reliability Engineering]
 
 ## What You Will Need
 
-- Your cluster from the [Minikube](/activities/minikube/) activity
+- Your cluster from the [Local Kubernetes Deployment](/activities/local-kubernetes-deployment/) activity
 - `kubectl` already working against that cluster
 - `k6` installed before class using the [official k6 install guide](https://grafana.com/docs/k6/latest/set-up/install-k6/) and verified with `k6 version`
 - Four terminal windows or tabs: one for `kubectl port-forward`, one for `k6`, one for Kubernetes commands, and one for the short sampling loop in Experiment 3
@@ -828,4 +827,4 @@ You measured a load test, a stress ramp, and five controlled experiments. The ne
 
 The closest hands-on equivalent of what you just built is a spike test driven by autoscaling. Attach a [HorizontalPodAutoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/) to the backend (enable the addon it needs with `minikube addons enable metrics-server`; `kubectl autoscale deployment/${ONID}-web --min=2 --max=8 --cpu=50% -n reliability-lab` is the one-line version), then write a third k6 scenario that jumps from 10 to 100 requests per second instantly. Watch `kubectl get hpa,pods -w` in another terminal while the run is in flight, and look for the gap between the moment the spike arrives and the moment new Pods are ready. That gap is the budget the autoscaler cannot save you from.
 
-For a subtler controller-healing comparison, delete all three Pods at once with `kubectl delete pods -l app=${ONID}-web -n reliability-lab` without changing the replica count, and compare that run to the scale-to-zero run from Experiment 2. If you have already completed [Prometheus and Grafana](/activities/prometheus-and-grafana/), rerun the stress ramp while watching the RED panels so you can compare `k6`'s end-of-run summary to the dashboard's p95 latency and error-rate curves. And if you want a more realistic failure than Pod deletion, install [LitmusChaos](https://litmuschaos.io/) or [Chaos Mesh](https://chaos-mesh.org/) in minikube and repeat the same `k6` harness during a network-latency experiment.
+For a subtler controller-healing comparison, delete all three Pods at once with `kubectl delete pods -l app=${ONID}-web -n reliability-lab` without changing the replica count, and compare that run to the scale-to-zero run from Experiment 2. If you have already completed [Metrics, Dashboards, and Alerts](/activities/metrics-dashboards-and-alerts/), rerun the stress ramp while watching the RED panels so you can compare `k6`'s end-of-run summary to the dashboard's p95 latency and error-rate curves. And if you want a more realistic failure than Pod deletion, install [LitmusChaos](https://litmuschaos.io/) or [Chaos Mesh](https://chaos-mesh.org/) in minikube and repeat the same `k6` harness during a network-latency experiment.
