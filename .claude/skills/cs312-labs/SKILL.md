@@ -351,6 +351,14 @@ Every lab is a chapter in a running story about Pinnacle Provisions, a restauran
 
 When writing a story beat, maintain continuity with what happened in the previous lab. Do not contradict the established facts of the narrative.
 
+## AI Use
+
+`src/content/docs/practicalities/ai-policy.mdx` sets the rule for labs: ask questions, don't get answers. Write every lab so a student can follow it:
+
+- Tutorial steps have students type the commands and write the files themselves, with agents and AI code completion turned off.
+- Questions ask for what the student observed on their own system, so the answer comes from doing the lab.
+- A lab follows the default rule unless the instructor asks for an exception. State an exception in an `<Aside type="note" title="AI Use in This Lab">` directly after `<LabSubmissionNote />`.
+
 ## Timing Guidance
 
 Design labs to fit within 1 hour 50 minutes with time for questions and TA support.
