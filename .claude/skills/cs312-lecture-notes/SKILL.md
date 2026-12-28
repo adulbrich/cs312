@@ -98,7 +98,7 @@ import FigureWithCaption from '/src/components/FigureWithCaption.astro';
 - **Steps**: ordered procedural steps (rare in lecture notes; more common in activities).
 - **Tabs/TabItem**: for OS-specific or distribution-specific variations (rare in lectures).
 
-Do NOT import `ActivityQuestion`, `RubricTable`, or `LabSubmissionNote` in lecture notes.
+Do NOT import `ActivityQuestion` or `RubricTable` in lecture notes.
 
 ## AI Summary Block
 
