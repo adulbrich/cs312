@@ -22,9 +22,25 @@ const COLLABORATION = {
 const SUBMISSION = {
 	"paper-in-lab": "On paper, during lab only",
 	"pdf-and-video": "PDF and video on Canvas",
-	"in-class": "In class",
+	"in-class": "On Canvas; done in class",
 	"ta-check-lab-2": "TA check at the start of Lab 2",
 	"book-then-attend": "Two steps: book, then attend",
+} as const;
+
+// The syllabus (canvas/syllabus/cs312.html) states the same late rules: change
+// both together.
+const OPS_PENALTY =
+	"5% of the assignment's total points per day or part of a day. Zero after that.";
+
+const LATE = {
+	"until-sunday":
+		"Accepted until 11:59 PM on the Sunday after the lecture. Zero after that.",
+	"make-up-session":
+		"No penalty. Make up in week 10, or ask your TA about attending another section in weeks 2 to 9. Nothing accepted after week 10.",
+	"until-lab-3":
+		"No penalty until the end of your Lab 3 session. Zero after that.",
+	"four-days": `Up to four days late, ${OPS_PENALTY} Request extensions at least 48 hours before the due date.`,
+	"two-days": `Up to two days late, ${OPS_PENALTY}`,
 } as const;
 
 const GRADING = {
@@ -46,6 +62,7 @@ export const assessmentSchema = z
 			ai: keysOf(AI).optional(),
 			collaboration: keysOf(COLLABORATION).optional(),
 			submission: keysOf(SUBMISSION).optional(),
+			late: keysOf(LATE).optional(),
 			grading: keysOf(GRADING).optional(),
 			points: z.number().int().positive().optional(),
 		}),
@@ -57,6 +74,7 @@ type Defaults = {
 	ai: keyof typeof AI;
 	collaboration: keyof typeof COLLABORATION;
 	submission: keyof typeof SUBMISSION;
+	late: keyof typeof LATE;
 	grading: keyof typeof GRADING;
 };
 
@@ -66,6 +84,7 @@ const FOLDER_DEFAULTS: Record<string, Defaults> = {
 		ai: "questions-only",
 		collaboration: "pairs",
 		submission: "paper-in-lab",
+		late: "make-up-session",
 		grading: "points",
 	},
 	assignments: {
@@ -73,6 +92,7 @@ const FOLDER_DEFAULTS: Record<string, Defaults> = {
 		ai: "encouraged",
 		collaboration: "individual",
 		submission: "pdf-and-video",
+		late: "four-days",
 		grading: "points",
 	},
 	activities: {
@@ -80,6 +100,7 @@ const FOLDER_DEFAULTS: Record<string, Defaults> = {
 		ai: "allowed",
 		collaboration: "individual",
 		submission: "in-class",
+		late: "until-sunday",
 		grading: "completeness",
 	},
 };
@@ -121,7 +142,8 @@ export function resolveAssessment(
 		collaboration: COLLABORATION[rules.collaboration],
 		grading: `${grading}, ${rules.category}`,
 		submission: SUBMISSION[rules.submission],
-		// Sign-off and make-up rules only make sense for work done in a lab session.
+		late: LATE[rules.late],
+		// Sign-off only makes sense for work done in a lab session.
 		inLab: rules.submission === "paper-in-lab",
 	};
 }

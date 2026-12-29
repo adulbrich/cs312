@@ -91,10 +91,10 @@ sidebar:
 
 ## Assessment Header
 
-Every activity shows AI policy, collaboration, grading and submission under its title, rendered from `src/lib/assessment.ts`. That file holds the `activities` defaults and the allowed values; read it before overriding anything.
+Every activity shows AI policy, collaboration, grading, submission and late work under its title, rendered from `src/lib/assessment.ts`. That file holds the `activities` defaults and the allowed values; read it before overriding anything.
 
 - **Most activities need no `assessment` frontmatter.** They are graded for completeness, so they carry no points.
-- **Override only the exceptions**, and only when the instructor asks: `ai`, `collaboration`, `submission`, `grading`. For example, an activity done in groups:
+- **Override only the exceptions**, and only when the instructor asks: `ai`, `collaboration`, `submission`, `late`, `grading`. For example, an activity done in groups:
 
   ```yaml
   assessment:
@@ -102,6 +102,7 @@ Every activity shows AI policy, collaboration, grading and submission under its 
   ```
 
 - When no value fits, add one to `src/lib/assessment.ts`. To change a rule for every activity, change the folder default there.
+- The syllabus (`canvas/syllabus/cs312.html`) states the same late work rules. Change both in the same PR.
 - `assessment: false` hides the header. It is for the introduction page only.
 
 ## Imports
