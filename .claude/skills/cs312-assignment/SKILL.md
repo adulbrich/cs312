@@ -78,11 +78,12 @@ While the assignment is in development, set `draft: true` in the frontmatter. On
 
 ## Assessment Header
 
-Every assignment shows AI policy, collaboration, grading and submission under its title, rendered from `src/lib/assessment.ts`. That file holds the `assignments` defaults and the allowed values; read it before overriding anything.
+Every assignment shows AI policy, collaboration, grading, submission and late work under its title, rendered from `src/lib/assessment.ts`. That file holds the `assignments` defaults and the allowed values; read it before overriding anything.
 
-- **An Ops assignment needs no `assessment` frontmatter.** Its points are summed from the rubric TSV the page imports.
+- **An Ops assignment needs no `assessment` frontmatter**, except Ops 5, which sets `late: two-days`. Points are summed from the rubric TSV the page imports.
 - **A page without a rubric TSV** sets `assessment.points`, or a `grading` other than `points`. The build fails if it has neither, or if it sets `points` alongside a TSV.
-- **Override only the exceptions**: `ai`, `collaboration`, `submission`, `grading`. For example:
+- **The default `late` rule is for Ops 1 to 4.** Any other assignment, such as a peer review or the ownership meeting, sets its own.
+- **Override only the exceptions**: `ai`, `collaboration`, `submission`, `late`, `grading`. For example:
 
   ```yaml
   # Peer review or revision, graded for completeness.
@@ -100,6 +101,7 @@ Every assignment shows AI policy, collaboration, grading and submission under it
   ```
 
 - When no value fits, add one to `src/lib/assessment.ts`. To change a rule for every assignment, change the folder default there.
+- The syllabus (`canvas/syllabus/cs312.html`) states the same late work rules. Change both in the same PR.
 - `assessment: false` hides the header. It is for the introduction page only.
 
 ## Imports
