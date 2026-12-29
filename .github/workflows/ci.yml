@@ -20,6 +20,7 @@ jobs:
   build:
     name: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -36,7 +37,7 @@ jobs:
       - name: Bun versions match
         run: |
           version=$(cat .bun-version)
-          pins=$(grep -oE 'bun@[0-9][^ ]*' vercel.json)
+          pins=$(grep -oE 'bun@[0-9][^ "]*' vercel.json || true)
           echo "$pins"
           [ "$pins" = "$(printf 'bun@%s\nbun@%s' "$version" "$version")" ] || {
             echo "::error::vercel.json must pin bun@$version in both commands"
