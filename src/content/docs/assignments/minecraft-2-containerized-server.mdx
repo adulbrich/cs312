@@ -126,22 +126,14 @@ These pointers address the most common friction points so you can focus on the o
 
 ## What You'll Submit
 
-1. **Operator Runbook (PDF)** that another operator could execute without asking you questions. Include:
-   - the build and publish workflow,
-   - ECR usage, your image tag policy, image provenance, and the ECR repository URI,
-   - a runtime architecture diagram,
-   - what is stateful and what is immutable,
-   - the S3 backup and restore runbook, with your retention period and why you chose it,
-   - the upgrade and rollback runbook, with the pre-change checklist and post-change validation,
-   - your container definition (`docker-compose.yml` or equivalent) and every script or Dockerfile you wrote, as code blocks (say so if there are no others),
-   - the linter commands and their output,
-   - a [Service Ownership](/assignments/introduction/#service-ownership) section, revised from Ops 1, with a "what changed and why" note,
-   - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
-2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
-    1. Show the running container and its pinned ECR image tag (`docker ps` or equivalent). Run an external port scan, e.g. `nmap -sV -Pn -p T:25565 <public-endpoint>`, to confirm reachability and display your custom MOTD. Then reboot the host and confirm the container returns automatically.
-    2. Identify the persistent world location used by your deployment (bind mount or named volume), create a marker file there, stop and remove the container, recreate it from the same image, and show the marker file and prior world data still exist after recreate.
-    3. Before changing versions, show the S3 backup artifact for that change window and both pinned deployable versions in ECR. Upgrade to the newer version and confirm the service is healthy (e.g., port scan or container status). Roll back to the prior known-good version and confirm it is healthy. If the version difference depends on runtime configuration such as `VERSION=...`, show that change explicitly.
-    4. Upload a world data backup artifact to S3 and show that the bucket blocks public access and has a lifecycle rule. Then restore from that backup to the live service and confirm the service is healthy.
+1. **Operator Runbook (PDF)** that another operator could execute without asking you questions. It must contain every PDF item in the rubric, including your [Service Ownership](/assignments/introduction/#service-ownership) section, revised from Ops 1 with a "what changed and why" note, and an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
+2. **Narrated screen recording (max 3 minutes)**. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
+    1. **Recovery:** show both pinned versions in ECR and the running container's image tag with `docker ps`. Reboot the host. Before you log back in, run `nmap -sV -Pn -p T:25565 <public-endpoint>` from your machine until it shows your MOTD, which must include your name or student ID.
+    2. **Persistence:** create a marker file in the world data. Stop, remove, and recreate the container, then show that the file is still there.
+    3. **Upgrade and rollback:** upload a world backup to S3 and show the bucket's public access settings and lifecycle rule. Upgrade to the second version and show that the server is healthy, then roll back and show it again. If the versions differ by a setting such as `VERSION=...`, show that change.
+    4. **Restore:** restore the backup from checkpoint 3 to the live service and show that the server is healthy.
+
+Equivalent commands and tools are fine.
 
 ## Rubric
 

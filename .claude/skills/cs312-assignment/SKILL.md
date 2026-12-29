@@ -295,7 +295,7 @@ End the Hints section with a sentence affirming student autonomy on implementati
 
 Every assignment has exactly two deliverables: a PDF and a narrated screen recording. Both are always present.
 
-**PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions." Always requires the AI use note, worded as in the template. List every part that the Completeness rows check, and nothing they do not, so the list and the rubric match. Ops 1 has one rubric row per PDF item, so its page points to the rubric instead of repeating the list.
+**PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions." Always requires the AI use note, worded as in the template. List every part that the Completeness rows check, and nothing they do not, so the list and the rubric match. Ops 1 and 2 have one rubric row per PDF item, so their pages point to the rubric instead of repeating the list.
 
 **Service Ownership:** The five questions live on the assignments introduction page. Link to them; do not repeat them. Rows and pages say the section is checked for presence, and never mention how the answers are discussed elsewhere in the course.
 
@@ -307,7 +307,7 @@ Every assignment has exactly two deliverables: a PDF and a narrated screen recor
 - Middle checkpoints test the specific skills introduced in this assignment (persistence, automation, orchestration, etc.).
 - The final checkpoint always demonstrates a complete lifecycle or failure-recovery event (reboot and recovery, destroy and rebuild, pod failure and recovery, incident drill).
 - Every checkpoint requires something a student cannot fake: a port scan showing the MOTD, service status after a reboot, a destroy and rebuild, a running pod after failure.
-- In Ops 2 to 5, every checkpoint has exactly four observable elements, the same four in the page and in the rubric row. In Ops 1, each rubric row is one yes/no item, and the checkpoints together show all of them.
+- In Ops 3 to 5, every checkpoint has exactly four observable elements, the same four in the page and in the rubric row. In Ops 1 and 2, each rubric row is one yes/no item, and the checkpoints together show all of them.
 - When a requirement has observable state (Security Group rules, a lifecycle rule, probes on the running pod), show it in a checkpoint. When it is only reasoning (why this instance size, why this threshold), it earns no points.
 
 ### 7. Rubric
@@ -369,16 +369,16 @@ Be consistent in how you define rating tiers across criteria. Make sure tiers ar
 
 When a criterion has multiple sub-elements, name them explicitly in the description and in each rating tier: "All four elements", "Three of four elements", "Two of four elements", "One or zero elements." This makes grading mechanical and defensible.
 
-### Yes/No Criteria (Ops 1)
+### Yes/No Criteria (Ops 1 and 2)
 
-Ops 1 has one row per item and two ratings, full points or 0:
+One row per item and two ratings, full points or 0:
 
 - **Video:** eight rows, 10 points each. Title: `Video: [Item] (10)`. Ratings: `Yes`, "Clearly shown." and `No`, "Missing or unclear."
-- **PDF:** nine rows, 20 points in total, checked for presence only. Setup is worth 4 points because it is the longest part; the others are worth 2. Title: `PDF: [Item] (N)`. Ratings: `Yes`, "Present." and `No`, "Missing or incomplete."
+- **PDF:** 20 points in total, checked for presence only, 2 points per row. In Ops 1, setup is worth 4 because it is the longest part. Title: `PDF: [Item] (N)`. Ratings: `Yes`, "Present." and `No`, "Missing or incomplete." The linter row also requires that every check passes.
 
-A row that names two facts earns its points only when both are there.
+A row that names two facts earns its points only when both are there. Two rows must not check the same thing: a service that answers after a reboot has also started by itself, so that is one row.
 
-### Video Checkpoint Criteria (Ops 2 to 5)
+### Video Checkpoint Criteria (Ops 3 to 5)
 
 Four rows, one per checkpoint, 20 points each. Title: `Video: [What it proves] (20)`. Description: `Video checkpoint N, four elements: (1) ..., (2) ..., (3) ..., (4) ....`
 
@@ -389,17 +389,17 @@ Four rows, one per checkpoint, 20 points each. Title: `Video: [What it proves] (
 | 10     | Two elements         | Two of four elements clearly shown.                                         |
 | 0      | One or zero elements | Fewer than two elements clearly shown.                                      |
 
-### Completeness Criteria (Ops 2 to 5)
+### Completeness Criteria (Ops 3 to 5)
 
-Five rows, 20 points in total, the same in Ops 2 to 5. Each checks that something is present or passes. None scores how well it is written.
+Five rows, 20 points in total, the same in Ops 3 to 5. Each checks that something is present or passes. None scores how well it is written.
 
-| Title                                      | Checks                                                               |
-| ------------------------------------------ | -------------------------------------------------------------------- |
-| `Completeness: Documentation sections (6)` | Every section listed in "What You'll Submit" is in the PDF.          |
-| `Completeness: Submitted files (4)`        | Code blocks in Ops 2; repository link, file map and code from Ops 3. |
-| `Completeness: Service Ownership (4)`      | All five answers; from Ops 2, the "what changed and why" note.       |
-| `Completeness: Linting and formatting (4)` | Passing linter output, or a passing GitHub Actions run from Ops 3.   |
-| `Completeness: AI use note (2)`            | The note is there. Two tiers: 2 or 0.                                |
+| Title                                      | Checks                                                      |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `Completeness: Documentation sections (6)` | Every section listed in "What You'll Submit" is in the PDF. |
+| `Completeness: Submitted files (4)`        | Repository link, file map and code.                         |
+| `Completeness: Service Ownership (4)`      | All five answers and the "what changed and why" note.       |
+| `Completeness: Linting and formatting (4)` | A passing GitHub Actions run.                               |
+| `Completeness: AI use note (2)`            | The note is there. Two tiers: 2 or 0.                       |
 
 ### Total Points
 
