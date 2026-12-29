@@ -267,14 +267,22 @@ With the namespace and configuration in place, you can now create the web worklo
          targetPort: 8080
    ```
 
-   The container runs [cs312-todo](https://github.com/adulbrich/cs312-todo), a small To-Do app built for this course. This is the longest file in the activity, and you do not need to understand every line. Four parts matter for what comes next:
+   The container runs [cs312-todo](https://github.com/adulbrich/cs312-todo), a small To-Do app built for this course. This is the longest file in the activity, and you do not need to understand every line. Three parts matter for what comes next:
 
    - **`env`** builds the page heading from the Secret (`OWNER`) and the ConfigMap (`MESSAGE`).
-   - **`readinessProbe`** asks "can this Pod take requests right now?" by calling `/readyz`, which also checks the app's database.
-   - **`livenessProbe`** asks "is the app still running?" by calling `/healthz`, which does not touch the database.
-   - **The Service** sends requests to every Pod labeled `app: orchestra-web`. It listens on port 80 and forwards to port 8080 in the Pod.
+   - **The Service**, at the bottom, sends requests to every Pod labeled `app: orchestra-web`. It listens on port 80 and forwards to port 8080 in the Pod.
+   - **`livenessProbe` and `readinessProbe`** tell Kubernetes how to check the app's health.
 
-   The paths and what they check are choices made by the app's developers. Kubernetes only calls the address you give it and looks at whether the response is a success.
+   A [probe](https://kubernetes.io/docs/concepts/workloads/pods/probes/) is a health check that the kubelet, the Kubernetes agent on the node, repeats for as long as the container runs. Here each check is an HTTP request to the app. A status code from 200 to 399 is a pass; any other code, or no answer, is a failure. The two probes make different decisions:
+
+   | | Liveness probe | Readiness probe |
+   | --- | --- | --- |
+   | **Decides** | When to restart the container | Whether the Pod should receive traffic |
+   | **Checks** | `/healthz` every 10 seconds: does the app answer at all? | `/readyz` every 5 seconds: can the app also query its database? |
+   | **After three failures in a row** | The kubelet restarts the container | The Service stops sending requests to the Pod, and the container keeps running |
+   | **Meant for** | An app that is stuck and will not recover by itself | An app that cannot serve requests for now, such as one that is still starting |
+
+   A new Pod counts as not ready until its readiness probe passes for the first time, so it never receives requests too early. The probe paths and what they check are choices made by the app's developers. Kubernetes only calls the address you give it and looks at whether the response is a success.
 
    `ALLOW_FAULTS` lets you break the app on purpose in the next section. The `preStop` pause gives Kubernetes time to stop sending requests to a Pod before it shuts down.
 
@@ -316,7 +324,7 @@ With the namespace and configuration in place, you can now create the web worklo
 
    - **`Controlled By`** names the ReplicaSet from the previous step.
    - **`Environment`** shows that `OWNER` comes from the Secret, without showing its value.
-   - **`Liveness`** and **`Readiness`** show the two probes from your file.
+   - **`Liveness`** and **`Readiness`** show the two probes from your file, including how often each one runs and how many failures it allows.
 
 5. **Start a client Pod inside the cluster:**
 
@@ -351,9 +359,9 @@ Docker Compose also let services reach each other by name on one machine. What n
 
 ## Take One Pod's Database Down
 
-In production, a copy of your app can be running and still be unable to do its job, for example because it lost its database. Kubernetes uses the two probes in your file to tell these situations apart. A failing readiness probe means "stop sending requests here". A failing liveness probe means "restart this container".
+In production, a copy of your app can be running and still be unable to do its job, for example because it lost its database. This is the case the readiness probe is made for: it takes the Pod out of traffic and leaves the container alone.
 
-Here you break the database inside one of your two Pods and see which reaction you get. A second terminal sends a steady stream of requests and shows which Pod answers each one, so you can watch the Service move traffic away from the broken Pod and back again.
+Here you break the database inside one of your two Pods. Its readiness probe will start to fail, because `/readyz` queries the database. Its liveness probe will keep passing, because `/healthz` only needs the app to answer. So expect Kubernetes to stop sending requests to that Pod, but not to restart it. A second terminal sends a steady stream of requests and shows which Pod answers each one, so you can watch the traffic move away from the broken Pod and back again.
 
 <Steps>
 
@@ -416,9 +424,9 @@ Here you break the database inside one of your two Pods and see which reaction y
    kubectl describe service orchestra-web
    ```
 
-   The broken Pod shows `0/1` under `READY`, and its address is gone from the `Endpoints` line. Its readiness probe failed three times in a row, five seconds apart, so the Service stopped sending it requests. That is why the failures lasted about 15 seconds.
+   The broken Pod shows `0/1` under `READY`, and its address is gone from the `Endpoints` line. Its readiness probe failed three times in a row, five seconds apart, so Kubernetes marked the Pod as not ready and removed it from the Service's list. That is why the failures lasted about 15 seconds.
 
-   `RESTARTS` is still `0`. The liveness probe never failed, because the app itself is running fine, so Kubernetes had no reason to restart it. Your users lost some requests for a few seconds, and then the healthy Pod carried the load alone.
+   `RESTARTS` is still `0`. The liveness probe kept passing, because the app still answers on `/healthz`, so the kubelet had no reason to restart the container. Your users lost some requests for a few seconds, and then the healthy Pod carried the load alone.
 
 5. **Repair the database:**
 
@@ -427,7 +435,7 @@ Here you break the database inside one of your two Pods and see which reaction y
      --post-data '{"db_down": false}' http://$POD_IP:8080/faults; echo
    ```
 
-   In the second terminal, the repaired Pod's name comes back within a few seconds. The readiness probe passed again, so Kubernetes put the Pod back on the Service's list. Nobody had to restart or redeploy anything.
+   In the second terminal, the repaired Pod's name comes back within a few seconds. The readiness probe kept running the whole time. As soon as it passed again, Kubernetes marked the Pod as ready and put it back on the Service's list. Nobody had to restart or redeploy anything.
 
 </Steps>
 
