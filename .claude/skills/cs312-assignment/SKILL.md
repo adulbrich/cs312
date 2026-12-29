@@ -160,7 +160,7 @@ prereq_assignment: none
 prereq_lectures: linux-server-planning-and-configuration, networking-fundamentals
 prereq_labs: lab-setup, manual-web-server-deployment
 new_scope: manual operation of a persistent Linux service on EC2
-persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section; lint and format checks pass
+persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section
 story_beat: CEO mandates a company Minecraft server with zero budget and one assigned engineer
 */}
 ```
@@ -249,7 +249,7 @@ Requirements sections define what the student must build. Lettered subsections (
 
 **Documentation requirement:** Every assignment has a documentation requirement, but the scope grows with each assignment. Assignment 1 requires a runbook. Assignment 3 requires the runbook plus an architecture diagram, Terraform variable docs, a change process, and a teardown checklist. State the required sections explicitly.
 
-**Linting requirement:** The last lettered section. Submitted code passes the standard linter and formatter for its tool. Name tools with "e.g." and accept equivalents. In Ops 1 and 2 the command output goes in the PDF; from Ops 3 the checks run in GitHub Actions and the passing run is the evidence.
+**Linting requirement:** The last lettered section, from Ops 2. Ops 1 has none. Submitted code passes the standard linter and formatter for its tool. Name tools with "e.g." and accept equivalents. In Ops 2 the command output goes in the PDF; from Ops 3 the checks run in GitHub Actions and the passing run is the evidence.
 
 **Tool-neutral wording:** Name the outcome, then the tool as an example: "an external port scan, e.g. `nmap …`". Accept OpenTofu wherever Terraform is accepted. This applies to rubric rows too.
 
@@ -283,7 +283,7 @@ End the Hints section with a sentence affirming student autonomy on implementati
 1. **[Document type] (PDF)** [operator-facing standard]. Include:
    - [each required documentation section],
    - [the submitted files: code blocks in Ops 1 and 2, a repository link and file map from Ops 3],
-   - [lint evidence],
+   - [from Ops 2: lint evidence],
    - a [Service Ownership](/assignments/introduction/#service-ownership) section [from Ops 2: revised from the previous assignment, with a "what changed and why" note; from Ops 3: in the repository's README instead of the PDF],
    - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
 2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
@@ -295,7 +295,7 @@ End the Hints section with a sentence affirming student autonomy on implementati
 
 Every assignment has exactly two deliverables: a PDF and a narrated screen recording. Both are always present.
 
-**PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions." Always requires the AI use note, worded as in the template. List every part that the Completeness rows check, and nothing they do not, so the list and the rubric match.
+**PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions." Always requires the AI use note, worded as in the template. List every part that the Completeness rows check, and nothing they do not, so the list and the rubric match. Ops 1 has one rubric row per PDF item, so its page points to the rubric instead of repeating the list.
 
 **Service Ownership:** The five questions live on the assignments introduction page. Link to them; do not repeat them. Rows and pages say the section is checked for presence, and never mention how the answers are discussed elsewhere in the course.
 
@@ -307,7 +307,7 @@ Every assignment has exactly two deliverables: a PDF and a narrated screen recor
 - Middle checkpoints test the specific skills introduced in this assignment (persistence, automation, orchestration, etc.).
 - The final checkpoint always demonstrates a complete lifecycle or failure-recovery event (reboot and recovery, destroy and rebuild, pod failure and recovery, incident drill).
 - Every checkpoint requires something a student cannot fake: a port scan showing the MOTD, service status after a reboot, a destroy and rebuild, a running pod after failure.
-- Every checkpoint has exactly four observable elements, the same four in the page and in the rubric row.
+- In Ops 2 to 5, every checkpoint has exactly four observable elements, the same four in the page and in the rubric row. In Ops 1, each rubric row is one yes/no item, and the checkpoints together show all of them.
 - When a requirement has observable state (Security Group rules, a lifecycle rule, probes on the running pod), show it in a checkpoint. When it is only reasoning (why this instance size, why this threshold), it earns no points.
 
 ### 7. Rubric
@@ -369,7 +369,16 @@ Be consistent in how you define rating tiers across criteria. Make sure tiers ar
 
 When a criterion has multiple sub-elements, name them explicitly in the description and in each rating tier: "All four elements", "Three of four elements", "Two of four elements", "One or zero elements." This makes grading mechanical and defensible.
 
-### Video Checkpoint Criteria
+### Yes/No Criteria (Ops 1)
+
+Ops 1 has one row per item and two ratings, full points or 0:
+
+- **Video:** eight rows, 10 points each. Title: `Video: [Item] (10)`. Ratings: `Yes`, "Clearly shown." and `No`, "Missing or unclear."
+- **PDF:** nine rows, 20 points in total, checked for presence only. Setup is worth 4 points because it is the longest part; the others are worth 2. Title: `PDF: [Item] (N)`. Ratings: `Yes`, "Present." and `No`, "Missing or incomplete."
+
+A row that names two facts earns its points only when both are there.
+
+### Video Checkpoint Criteria (Ops 2 to 5)
 
 Four rows, one per checkpoint, 20 points each. Title: `Video: [What it proves] (20)`. Description: `Video checkpoint N, four elements: (1) ..., (2) ..., (3) ..., (4) ....`
 
@@ -380,17 +389,17 @@ Four rows, one per checkpoint, 20 points each. Title: `Video: [What it proves] (
 | 10     | Two elements         | Two of four elements clearly shown.                                         |
 | 0      | One or zero elements | Fewer than two elements clearly shown.                                      |
 
-### Completeness Criteria
+### Completeness Criteria (Ops 2 to 5)
 
-Five rows, 20 points in total, the same in every assignment. Each checks that something is present or passes. None scores how well it is written.
+Five rows, 20 points in total, the same in Ops 2 to 5. Each checks that something is present or passes. None scores how well it is written.
 
-| Title                                      | Checks                                                                     |
-| ------------------------------------------ | -------------------------------------------------------------------------- |
-| `Completeness: Documentation sections (6)` | Every section listed in "What You'll Submit" is in the PDF.                |
-| `Completeness: Submitted files (4)`        | Code blocks in Ops 1 and 2; repository link, file map and code from Ops 3. |
-| `Completeness: Service Ownership (4)`      | All five answers; from Ops 2, the "what changed and why" note.             |
-| `Completeness: Linting and formatting (4)` | Passing linter output, or a passing GitHub Actions run from Ops 3.         |
-| `Completeness: AI use note (2)`            | The note is there. Two tiers: 2 or 0.                                      |
+| Title                                      | Checks                                                               |
+| ------------------------------------------ | -------------------------------------------------------------------- |
+| `Completeness: Documentation sections (6)` | Every section listed in "What You'll Submit" is in the PDF.          |
+| `Completeness: Submitted files (4)`        | Code blocks in Ops 2; repository link, file map and code from Ops 3. |
+| `Completeness: Service Ownership (4)`      | All five answers; from Ops 2, the "what changed and why" note.       |
+| `Completeness: Linting and formatting (4)` | Passing linter output, or a passing GitHub Actions run from Ops 3.   |
+| `Completeness: AI use note (2)`            | The note is there. Two tiers: 2 or 0.                                |
 
 ### Total Points
 
