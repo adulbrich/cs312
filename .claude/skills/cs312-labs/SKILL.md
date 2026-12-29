@@ -80,21 +80,23 @@ assessment:
 
 ## Assessment Header
 
-Every lab shows AI policy, collaboration, grading and submission under its title, rendered from `src/lib/assessment.ts`. That file holds the `labs` defaults and the allowed values; read it before overriding anything.
+Every lab shows AI policy, collaboration, grading, submission and late work under its title, rendered from `src/lib/assessment.ts`. That file holds the `labs` defaults and the allowed values; read it before overriding anything.
 
 - **`points` is required** for a lab graded on points. Update it whenever question points change.
-- **Override only the exceptions**, and only when the instructor asks: `ai`, `collaboration`, `submission`, `grading`. Lab Setup is the full example:
+- **Override only the exceptions**, and only when the instructor asks: `ai`, `collaboration`, `submission`, `late`, `grading`. Lab Setup is the full example:
 
   ```yaml
   assessment:
     ai: allowed
     collaboration: individual
     submission: ta-check-lab-2
+    late: until-lab-3
     grading: complete-or-incomplete
   ```
 
-- The sign-off and make-up lines appear when `submission` is `paper-in-lab`, the default.
+- The sign-off line appears when `submission` is `paper-in-lab`, the default. A lab that overrides `submission` also overrides `late`, whose default assumes a lab session.
 - When no value fits, add one to `src/lib/assessment.ts`. To change a rule for every lab, change the folder default there.
+- The syllabus (`canvas/syllabus/cs312.html`) states the same late work rules. Change both in the same PR.
 - `assessment: false` hides the header. It is for the introduction page only.
 
 The header is the only place a lab states these rules. The body covers what the header cannot, such as how to pass Lab Setup's TA check.
