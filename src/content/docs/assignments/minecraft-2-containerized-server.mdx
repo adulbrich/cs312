@@ -21,7 +21,7 @@ prereq_assignment: minecraft-1-manual-server
 prereq_lectures: containerization, cloud-networking-storage-and-identity
 prereq_labs: containerizing-a-web-application, image-registry-backups-and-version-switching
 new_scope: containerized operation with pinned image versions in ECR, safe upgrade and rollback, and S3 backup and restore
-persistent_requirements: AWS Academy only; service returns after a host reboot; world data persists; cost controls documented; minimize public exposure; AI use note in the PDF
+persistent_requirements: AWS Academy only; service returns after a host reboot; world data persists; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section; lint and format checks pass
 story_beat: the server crashed during the CEO's first session and leadership now demands enterprise-grade reliability
 */}
 
@@ -51,8 +51,8 @@ Your manual setup works, but it drifts every time someone touches it, upgrades b
   - `docker compose` is allowed but not required for a single container.
   - Plain `docker run`, Podman, or equivalent is acceptable if reproducible.
 - Service must be reachable by clients on `25565/tcp`.
-  - Verify reachability using:
-    ```shell title="Verify Reachability Using"
+  - Verify reachability with an external port scan, for example:
+    ```shell title="Verify Reachability"
     nmap -sV -Pn -p T:25565 <public-endpoint>
     ```
 - Runtime configuration is externalized (environment variables and/or mounted config).
@@ -109,6 +109,12 @@ Your documentation must include:
 - Backup and restore runbook for S3.
 - Upgrade and rollback runbook with explicit checks.
 
+### G. Linting and Formatting
+
+- Your container definition and every script or Dockerfile you write must pass a standard linter for their format, e.g. [`docker compose config`](https://docs.docker.com/reference/cli/docker/compose/config/) and [`yamllint`](https://yamllint.readthedocs.io/en/stable/) for a Compose file, [`hadolint`](https://github.com/hadolint/hadolint) for a Dockerfile, and [`shellcheck`](https://www.shellcheck.net/) for a shell script. Equivalent tools are fine.
+- If you start the container with a plain `docker run` command, keep it in a script so it can be checked.
+- Show each command and its output in the PDF. If a tool prints nothing when a file passes, also show the exit status with `echo $?`.
+
 ## Hints
 
 These pointers address the most common friction points so you can focus on the operational skills this assignment is really testing.
@@ -120,12 +126,22 @@ These pointers address the most common friction points so you can focus on the o
 
 ## What You'll Submit
 
-1. **Operator Runbook (PDF)** containing all required documentation sections, the container deployment definition (`docker-compose.yml` or equivalent as a code block), and ECR repository URI with versioning policy and image provenance notes. The PDF must also include an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
+1. **Operator Runbook (PDF)** that another operator could execute without asking you questions. Include:
+   - the build and publish workflow,
+   - ECR usage, your image tag policy, image provenance, and the ECR repository URI,
+   - a runtime architecture diagram,
+   - what is stateful and what is immutable,
+   - the S3 backup and restore runbook, with your retention period and why you chose it,
+   - the upgrade and rollback runbook, with the pre-change checklist and post-change validation,
+   - your container definition (`docker-compose.yml` or equivalent) and every script or Dockerfile you wrote, as code blocks (say so if there are no others),
+   - the linter commands and their output,
+   - a [Service Ownership](/assignments/introduction/#service-ownership) section, revised from Ops 1, with a "what changed and why" note,
+   - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
 2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
-    1. Show the running container (`docker ps` or equivalent), run `nmap -sV -Pn -p T:25565 <public-endpoint>` to confirm reachability and display your custom MOTD, then reboot the host and confirm the container returns automatically.
+    1. Show the running container and its pinned ECR image tag (`docker ps` or equivalent). Run an external port scan, e.g. `nmap -sV -Pn -p T:25565 <public-endpoint>`, to confirm reachability and display your custom MOTD. Then reboot the host and confirm the container returns automatically.
     2. Identify the persistent world location used by your deployment (bind mount or named volume), create a marker file there, stop and remove the container, recreate it from the same image, and show the marker file and prior world data still exist after recreate.
-    3. Before changing versions, show the S3 backup artifact for that change window, then upgrade to a newer pinned deployable version and confirm the service is healthy (e.g., `nmap` or container status). Roll back to the prior known-good version and confirm it runs correctly. If the version difference depends on runtime configuration such as `VERSION=...`, show that change explicitly.
-    4. Upload a world data backup artifact to S3, then restore from that backup to the live service and confirm the service is healthy after restore.
+    3. Before changing versions, show the S3 backup artifact for that change window and both pinned deployable versions in ECR. Upgrade to the newer version and confirm the service is healthy (e.g., port scan or container status). Roll back to the prior known-good version and confirm it is healthy. If the version difference depends on runtime configuration such as `VERSION=...`, show that change explicitly.
+    4. Upload a world data backup artifact to S3 and show that the bucket blocks public access and has a lifecycle rule. Then restore from that backup to the live service and confirm the service is healthy.
 
 ## Rubric
 

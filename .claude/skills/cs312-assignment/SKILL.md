@@ -18,7 +18,7 @@ Assignments occupy the fourth Diátaxis category (reference/specification). Unli
 
 **Operational maturity compounds.** Security posture, cost awareness, recoverability, documentation quality, and proof-of-operation standards persist and deepen across all assignments. Requirements from earlier assignments are not repeated verbatim but are implicitly carried forward.
 
-**Proof over claims.** Every significant requirement must be evidenced in the video or documented in the PDF. Students do not get credit for saying they did something; they get credit for showing it.
+**Proof over claims.** Students do not get credit for saying they did something; they get credit for showing it. AI is encouraged in assignments, so staff grade only what AI cannot produce: the student's running system, shown live in the video. **No rubric row grades writing that AI could produce.** The PDF and the repository are checked for presence, never for quality.
 
 ## Workflows
 
@@ -26,7 +26,7 @@ CS 312 assignments move through three states. The skill behaves slightly differe
 
 **Creating a new assignment (draft).** Create the MDX file in `src/content/docs/assignments/` with `draft: true` in the frontmatter. Create the rubric TSV in `canvas/assignments/` alongside it (start from `canvas/assignments/_template/template_rubric_details_name.tsv`). Populate the `ai-summary` comment block (see below) and the LOs comment block before writing the assignment body. Do not link the assignment from `schedule.mdx` yet: a link to a `draft: true` page produces a 404.
 
-**Iterating on a draft assignment.** Edit freely. Keep `draft: true`. Update the `ai-summary` block whenever prerequisites (prior assignment, lectures, labs), the new technology scope, or persistent requirements change. Keep the rubric TSV in lockstep with the MDX: every requirement in the MDX should map to a criterion or rating element in the TSV, and every criterion in the TSV should evaluate something the MDX actually asks for.
+**Iterating on a draft assignment.** Edit freely. Keep `draft: true`. Update the `ai-summary` block whenever prerequisites (prior assignment, lectures, labs), the new technology scope, or persistent requirements change. Keep the rubric TSV in lockstep with the MDX: every requirement in the MDX with observable state should map to a checkpoint element, every required section or file should be in a completeness row, and every criterion in the TSV should evaluate something the MDX actually asks for.
 
 **Editing a published assignment.** Preserve the published state. Update the `ai-summary` block on material changes, especially when video checkpoints or requirements shift. Verify every `prereq_assignment`, `prereq_lectures`, and `prereq_labs` slug still exists and is published; a slug still in draft means the assignment leans on unpublished content, which is a flag for the instructor.
 
@@ -160,7 +160,7 @@ prereq_assignment: none
 prereq_lectures: linux-server-planning-and-configuration, networking-fundamentals
 prereq_labs: lab-setup, manual-web-server-deployment
 new_scope: manual operation of a persistent Linux service on EC2
-persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure; AI use note in the PDF
+persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section; lint and format checks pass
 story_beat: CEO mandates a company Minecraft server with zero budget and one assigned engineer
 */}
 ```
@@ -214,7 +214,7 @@ The narrative should acknowledge what the student has already built (the contain
 - You must document cost controls...
 ```
 
-The constraints section lists hard rules: what platform, what approach is forbidden, what must be documented. These are not suggestions. They carry weight in the rubric.
+The constraints section lists hard rules: what platform, what approach is forbidden, what must be documented. These are not suggestions. The rubric scores the ones a checkpoint can show.
 
 Recurring constraints across all assignments:
 
@@ -237,6 +237,8 @@ Each assignment adds constraints appropriate to its scope.
 ### C. [Technology-specific section]
 
 ### D. Documentation
+
+### E. Linting and Formatting
 ```
 
 Requirements sections define what the student must build. Lettered subsections (A, B, C, D, E) group related requirements. Each requirement is a bullet or short prose statement. Requirements must be specific enough to evaluate but not so prescriptive that they dictate a single implementation.
@@ -246,6 +248,10 @@ Requirements sections define what the student must build. Lettered subsections (
 **What belongs in Requirements vs. Hints:** Requirements define the outcome. Hints tell the student how to get there. Do not put "Paper recommends Java 21" in Requirements; that is a Hint.
 
 **Documentation requirement:** Every assignment has a documentation requirement, but the scope grows with each assignment. Assignment 1 requires a runbook. Assignment 3 requires the runbook plus an architecture diagram, Terraform variable docs, a change process, and a teardown checklist. State the required sections explicitly.
+
+**Linting requirement:** The last lettered section. Submitted code passes the standard linter and formatter for its tool. Name tools with "e.g." and accept equivalents. In Ops 1 and 2 the command output goes in the PDF; from Ops 3 the checks run in GitHub Actions and the passing run is the evidence.
+
+**Tool-neutral wording:** Name the outcome, then the tool as an example: "an external port scan, e.g. `nmap …`". Accept OpenTofu wherever Terraform is accepted. This applies to rubric rows too.
 
 ### 5. Hints
 
@@ -274,7 +280,12 @@ End the Hints section with a sentence affirming student autonomy on implementati
 ```markdown
 ## What You'll Submit
 
-1. **[Document type] (PDF)** [description of what it covers, operator-facing standard]. The PDF must also include an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
+1. **[Document type] (PDF)** [operator-facing standard]. Include:
+   - [each required documentation section],
+   - [the submitted files: code blocks in Ops 1 and 2, a repository link and file map from Ops 3],
+   - [lint evidence],
+   - a [Service Ownership](/assignments/introduction/#service-ownership) section [from Ops 2: revised from the previous assignment, with a "what changed and why" note; from Ops 3: in the repository's README instead of the PDF],
+   - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
 2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
    1. [Checkpoint 1 description]
    2. [Checkpoint 2 description]
@@ -284,7 +295,9 @@ End the Hints section with a sentence affirming student autonomy on implementati
 
 Every assignment has exactly two deliverables: a PDF and a narrated screen recording. Both are always present.
 
-**PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions." Always requires the AI use note, worded as in the template. The note carries no points, so it has no rubric criterion.
+**PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions." Always requires the AI use note, worded as in the template. List every part that the Completeness rows check, and nothing they do not, so the list and the rubric match.
+
+**Service Ownership:** The five questions live on the assignments introduction page. Link to them; do not repeat them. Rows and pages say the section is checked for presence, and never mention how the answers are discussed elsewhere in the course.
 
 **Video:** Always max 3 minutes. Always requires MOTD with name or student ID. Always requires timestamps submitted alongside the video (not embedded in the video). Always has exactly 4 timestamped checkpoints. Each checkpoint must be a specific observable action with a specific expected output; it cannot be vague.
 
@@ -293,7 +306,9 @@ Every assignment has exactly two deliverables: a PDF and a narrated screen recor
 - Checkpoint 1 always establishes the baseline state: AWS console visible, instance running, service responding.
 - Middle checkpoints test the specific skills introduced in this assignment (persistence, automation, orchestration, etc.).
 - The final checkpoint always demonstrates a complete lifecycle or failure-recovery event (reboot and recovery, destroy and rebuild, pod failure and recovery, incident drill).
-- Every checkpoint requires something a student cannot fake: nmap output with MOTD, systemctl status after reboot, terraform destroy + apply, a running pod after failure.
+- Every checkpoint requires something a student cannot fake: a port scan showing the MOTD, service status after a reboot, a destroy and rebuild, a running pod after failure.
+- Every checkpoint has exactly four observable elements, the same four in the page and in the rubric row.
+- When a requirement has observable state (Security Group rules, a lifecycle rule, probes on the running pod), show it in a checkpoint. When it is only reasoning (why this instance size, why this threshold), it earns no points.
 
 ### 7. Rubric
 
@@ -356,31 +371,30 @@ When a criterion has multiple sub-elements, name them explicitly in the descript
 
 ### Video Checkpoint Criteria
 
-Video checkpoints always use `use_range: false` and 3 tiers (Complete / Partial / Missing). The description names all required visible elements. Each rating tier explains exactly what evidence is needed. The criterion title includes the point value: `Video: [What it proves] (N)`.
+Four rows, one per checkpoint, 20 points each. Title: `Video: [What it proves] (20)`. Description: `Video checkpoint N, four elements: (1) ..., (2) ..., (3) ..., (4) ....`
 
-**Pattern for Complete:**
+| Points | Title                | Description                                                                 |
+| ------ | -------------------- | --------------------------------------------------------------------------- |
+| 20     | All four elements    | All four elements clearly shown.                                            |
+| 15     | Three elements       | Three of four elements clearly shown. An unclear element counts as missing. |
+| 10     | Two elements         | Two of four elements clearly shown.                                         |
+| 0      | One or zero elements | Fewer than two elements clearly shown.                                      |
 
-> All [N] elements clearly shown: [element 1], [element 2], [element 3].
+### Completeness Criteria
 
-**Pattern for Partial:**
+Five rows, 20 points in total, the same in every assignment. Each checks that something is present or passes. None scores how well it is written.
 
-> [N-1] of [N] elements clearly shown, or one element is ambiguous (e.g., [common issue], [common issue]).
-
-**Pattern for Missing:**
-
-> No credible [checkpoint name] demonstrated.
-
-### Non-Video Criteria
-
-Non-video criteria describe what is evaluated and list the sub-elements it covers. The description uses "Evaluated on N elements:" or lists specific required sections. Rating tiers count how many elements are present.
-
-**Criterion title format:** `[Area]: [What it covers] (N)` where N is the point value.
+| Title                                      | Checks                                                                     |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `Completeness: Documentation sections (6)` | Every section listed in "What You'll Submit" is in the PDF.                |
+| `Completeness: Submitted files (4)`        | Code blocks in Ops 1 and 2; repository link, file map and code from Ops 3. |
+| `Completeness: Service Ownership (4)`      | All five answers; from Ops 2, the "what changed and why" note.             |
+| `Completeness: Linting and formatting (4)` | Passing linter output, or a passing GitHub Actions run from Ops 3.         |
+| `Completeness: AI use note (2)`            | The note is there. Two tiers: 2 or 0.                                      |
 
 ### Total Points
 
-100 points (10 optional extra credit)
-
-Video checkpoints should be worth 40-45% of the base rubric total. Documentation and operational proof criteria share the rest. This weighting keeps assessment anchored to demonstrated behavior.
+100 points: 80 for video checkpoints, 20 for completeness. Up to 10 more in optional extra credit.
 
 ## Assignment Progression
 

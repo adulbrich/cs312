@@ -23,7 +23,7 @@ prereq_assignment: none
 prereq_lectures: linux-server-planning-and-configuration, networking-fundamentals
 prereq_labs: lab-setup, manual-web-server-deployment
 new_scope: manual operation of a persistent Linux service on EC2
-persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure; AI use note in the PDF
+persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section; lint and format checks pass
 story_beat: CEO mandates a company Minecraft server with zero budget and one assigned engineer
 */}
 
@@ -71,14 +71,19 @@ Create an operator-facing, **step-by-step tutorial runbook** that includes:
 
 - Exact setup steps from a fresh EC2 instance to a working Minecraft service.
 - A dedicated section: **How to Connect** (admin SSH + player connection flow).
-- A connection verification step using (port can differ if you choose a non-default Minecraft server configuration):
-  ```shell title="Create an Operator-facing, Step-by-step Tutorial Runbook"
+- A connection verification step using an external port scan, for example (port can differ if you choose a non-default Minecraft server configuration):
+  ```shell title="Verify the Connection"
   nmap -sV -Pn -p T:25565 <public-endpoint>
   ```
 - How to start/stop/restart and confirm service health.
 - Where logs are, and what “healthy startup” looks like.
 - How to apply updates safely.
 - A dedicated section: **Cost-Control Strategy** (instance sizing choice, stop schedule, and guardrails).
+
+### D. Linting and Formatting
+
+- Your service definition and every script you write, including user-data, must pass a standard linter for their format, e.g. [`systemd-analyze verify`](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html) for a unit file and [`shellcheck`](https://www.shellcheck.net/) for a shell script. Equivalent tools are fine.
+- Show each command and its output in the PDF. If a tool prints nothing when a file passes, also show the exit status with `echo $?`.
 
 ## Hints
 
@@ -95,17 +100,22 @@ You can use any Minecraft server software you like. You can choose the Linux dis
 ## What You'll Submit
 
 1. **Tutorial Runbook (PDF)** written as a reproducible step-by-step setup guide that another operator with basic Linux knowledge could follow without asking you questions. Include:
-   - setup from fresh EC2 to working service,
-   - a **How to Connect** section,
-   - the `nmap` connection test command and expected result,
+   - setup from a fresh EC2 instance to a working service,
+   - a **How to Connect** section for admin SSH and for players,
+   - the connection test command and its expected result,
+   - how to start, stop, restart, and check the health of the service,
+   - where logs are and what healthy startup looks like,
+   - how to apply updates safely,
    - a **Cost-Control Strategy** section,
-   - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)),
-   - all operations content required above.
+   - your service definition and every script you wrote, as code blocks (say so if you wrote no scripts),
+   - the linter commands and their output,
+   - a [Service Ownership](/assignments/introduction/#service-ownership) section,
+   - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
 2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
-    1. Show the AWS console with your account ID visible, SSH into the instance, and run `id minecraft` (or equivalent) to prove the dedicated user exists.
-    2. Reboot the instance, then run `nmap -sV -Pn -p T:25565 <public-endpoint>` showing the service is reachable and your custom MOTD (port can differ if you choose a non-default Minecraft server configuration).
-    3. Show `systemctl status <your-service>` (or equivalent) confirming the service is active and enabled after the reboot.
-    4. Stop the service, show it is stopped, start it again, and confirm health (e.g., `nmap`, `systemctl status`, or log output).
+    1. Show the AWS console with your account ID visible, SSH into the instance, and run `id minecraft` (or equivalent) to prove the dedicated user exists. Show the inbound Security Group rules: SSH restricted to a known source, and only the Minecraft port open besides it.
+    2. Reboot the instance, then run an external port scan, e.g. `nmap -sV -Pn -p T:25565 <public-endpoint>`, showing that the service is reachable with your custom MOTD (port can differ if you choose a non-default Minecraft server configuration).
+    3. Show `systemctl status <your-service>` (or equivalent) confirming the service is active, enabled, and started after the reboot. Then force-kill the server process (e.g., `kill -9`) and show that the service manager starts it again.
+    4. Stop the service, show it is stopped, start it again, and confirm health (e.g., port scan or `systemctl status`). Open the server log and show a healthy startup.
 
 ## Rubric
 

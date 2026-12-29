@@ -24,7 +24,7 @@ prereq_assignment: minecraft-3-infrastructure-automation
 prereq_lectures: container-orchestration, network-services-and-application-delivery, incident-response-and-postmortems
 prereq_labs: first-container-orchestration-deployment, cluster-operations
 new_scope: migration of the existing Minecraft service from the student's container runtime setup to Kubernetes with declarative operations and controlled recovery
-persistent_requirements: AWS Academy only; reuse the pinned ECR artifact chain; S3 backup and restoreability; cost controls documented; minimize public exposure; AI use note in the PDF
+persistent_requirements: AWS Academy only; reuse the pinned ECR artifact chain; S3 backup and restoreability; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section; lint and format checks pass
 story_beat: leadership mandates a Kubernetes migration for the already-running Minecraft service
 */}
 
@@ -103,6 +103,11 @@ Your PDF must be usable by another operator with no prior knowledge of your setu
 - Link to your version control repository and a concise file map identifying the exact submission files. This must cover your IaC code, Kubernetes manifests or Helm values, and any supporting automation you used (for example: Ansible, cloud-init, scripts). You may also include selected code blocks in the PDF, but the grader must be able to locate the exact submitted configuration quickly.
 - Teardown checklist to prevent runaway cost after the assignment ends.
 
+### F. Linting and Formatting
+
+- Extend your Ops 3 lint job to the Kubernetes code, e.g. [`kubeconform`](https://github.com/yannh/kubeconform) for manifests or [`helm lint`](https://helm.sh/docs/helm/helm_lint/) for a chart. Equivalent tools are fine.
+- The job must still check the infrastructure code and any other automation you submit, and it must fail when a check fails. The passing run for your submitted code is your evidence.
+
 ## Hints
 
 k3s is a lightweight Kubernetes distribution designed for single-node operation, but stateful workloads like Minecraft require careful configuration.
@@ -119,12 +124,21 @@ You may use any Minecraft server software you like. The key is that your documen
 
 ## What You'll Submit
 
-1. **Architecture and Operations Documentation (PDF)**: covers your Kubernetes architecture, runbook, tradeoff decisions, repository link and file map for the submitted automation/configuration, and teardown checklist. Another operator must be able to deploy, operate, roll back, and restore the server from this document without asking you questions. The PDF must also include an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
-2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. Submit timestamps alongside the video (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
-   1. `kubectl get nodes` and `kubectl get pods` showing the k3s node and Minecraft pod running, then `nmap -sV -Pn -p T:25565 <public-endpoint>` showing 25565/tcp open with your custom MOTD.
-  2. `kubectl delete pod <minecraft-pod>` followed by `kubectl get pods` showing the replacement pod come up, then evidence that the replacement pod mounts the same PVC and that the world directory still contains your data. If you need a concrete verification pattern, adapt the persistence-check approach from [Ops 2, section B](/assignments/minecraft-2-containerized-server/#b-state-boundary-and-persistence).
-   3. Roll out a new image version (e.g., `kubectl set image` or a manifest update), confirm it deploys, then roll back to the previous version and confirm the server is joinable after rollback.
-   4. Execute your chosen failure drill: introduce the failure, show authoritative diagnostic output (`kubectl describe`, events, rollout status/history, logs, or equivalent), execute recovery, and confirm the server is joinable with world data intact.
+1. **Architecture and Operations Documentation (PDF)** that another operator could use to deploy, operate, roll back, and restore the server without asking you questions. Include:
+   - an architecture diagram,
+   - a runbook covering deployment, service exposure, rollout and rollback, backup, and restore,
+   - your tradeoff notes,
+   - cost controls and a teardown checklist,
+   - a repository link and file map for the submitted automation and configuration,
+   - a link to and a screenshot of the passing lint run,
+   - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
+
+   Your repository's README must have a [Service Ownership](/assignments/introduction/#service-ownership) section, revised from Ops 3, with a "what changed and why" note.
+2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
+   1. Show the k3s node ready and the Minecraft pod running (`kubectl get nodes`, `kubectl get pods`). Use `kubectl describe pod` to show the pinned ECR image tag, the probes, and the resource requests and limits. Run an external port scan, e.g. `nmap -sV -Pn -p T:25565 <public-endpoint>`, showing the port open with your custom MOTD. Show the Security Group rules.
+   2. `kubectl delete pod <minecraft-pod>` followed by `kubectl get pods` showing the replacement pod come up, then evidence that the replacement pod mounts the same PVC and that the world directory still contains your data. If you need a concrete verification pattern, adapt the persistence-check approach from [Ops 2, section B](/assignments/minecraft-2-containerized-server/#b-state-boundary-and-persistence). Show a world backup in S3 that your documented trigger or schedule created.
+   3. Roll out a new image version (e.g., `kubectl set image` or a manifest update), confirm it deploys, then roll back to the previous version. Confirm the previous version is running and the server is joinable.
+   4. Execute your chosen failure drill: introduce the failure, show authoritative diagnostic output (`kubectl describe`, events, rollout status/history, logs, or equivalent), complete the recovery, and confirm the server is joinable with world data intact.
 
 ## Rubric
 

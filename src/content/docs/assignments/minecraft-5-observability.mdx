@@ -22,7 +22,7 @@ prereq_assignment: minecraft-4-container-orchestration
 prereq_lectures: monitoring-alerting-and-observability
 prereq_labs: observability-workshop
 new_scope: instrumentation, alerting, and operator-facing incident response for the existing Kubernetes-hosted Minecraft service
-persistent_requirements: AWS Academy only; reuse the k3s baseline from Ops 4; images remain sourced from ECR; S3 backup and restoreability remain in place; cost controls documented; minimize public exposure; AI use note in the PDF
+persistent_requirements: AWS Academy only; reuse the k3s baseline from Ops 4; images remain sourced from ECR; S3 backup and restoreability remain in place; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section; lint and format checks pass
 story_beat: leadership demands to know about outages before the CEO does
 */}
 
@@ -89,6 +89,11 @@ Your PDF must be usable by another operator with no prior knowledge of your setu
 - Link to your repository and a concise file map identifying the exact manifests, Helm values, dashboards, alert definitions, and supporting automation you used.
 - Cost controls: how to tear down monitoring components, what retention or storage choices limit growth, and any scheduling considerations.
 
+### E. Linting and Formatting
+
+- Extend your Ops 4 lint job to the monitoring code, e.g. [`promtool check rules`](https://prometheus.io/docs/prometheus/latest/command-line/promtool/) for Prometheus rule files, and `kubeconform` or `helm lint` for the monitoring deployment. Equivalent tools are fine.
+- The job must fail when a check fails. The passing run for your submitted code is your evidence.
+
 ## Hints
 
 These pointers cover Minecraft-specific integration points.
@@ -101,11 +106,22 @@ You can use any Minecraft server software you like. You can choose the Linux dis
 
 ## What You'll Submit
 
-1. **Observability and Incident Response Documentation (PDF)**: includes your incident drill report and brief postmortem, updated architecture diagram, on-call quickstart, alert runbooks, cost controls, and a repository link with a concise file map for the submitted manifests, Helm values, dashboards, alert definitions, and supporting automation. Another operator should be able to detect, investigate, and recover a failure from this document without asking you questions. The PDF must also include an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
+1. **Observability and Incident Response Documentation (PDF)** that another operator could use to detect, investigate, and recover a failure without asking you questions. Include:
+   - an updated architecture diagram,
+   - the on-call quickstart,
+   - one runbook per alert (at least 3),
+   - your incident drill report and brief postmortem,
+   - where logs live and what to search first,
+   - cost controls,
+   - a repository link and file map for the submitted manifests, Helm values, dashboards, alert definitions, and supporting automation,
+   - a link to and a screenshot of the passing lint run,
+   - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
+
+   Your repository's README must have a [Service Ownership](/assignments/introduction/#service-ownership) section, revised from Ops 4, with a "what changed and why" note.
 2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
-   1. Run `nmap -sV -Pn -p T:25565 <public-endpoint>` showing the service reachable with your custom MOTD, then show the Grafana dashboard with current node health, pod health, and one Minecraft-specific signal.
-   2. Show your alert definitions and one linked runbook. Explain why one alert threshold or trigger condition is defensible.
-   3. Use `kubectl logs` to locate a specific event relevant to your chosen drill or a recent failure. Make it clear what the log line means and where an operator would look next.
+   1. Run an external port scan, e.g. `nmap -sV -Pn -p T:25565 <public-endpoint>`, showing the service reachable with your custom MOTD, then show the Grafana dashboard with current node health, pod health, and one Minecraft-specific signal. Show the Security Group rules, and that Prometheus and Grafana are closed to the public or behind a login.
+   2. Show at least three alerts loaded in the running monitoring stack, including one for player-visible impact. Show that each links to its runbook section, then open one link and show the first-response steps.
+   3. Use `kubectl logs` or `kubectl get events` to locate a specific line or event relevant to your chosen drill or a recent failure. Say what it shows about the failure, then run the next investigation step.
    4. Execute your incident drill: introduce the failure, show detection in the dashboard, alerts, or logs, perform recovery, and confirm the service is healthy again.
 
 ## Rubric
