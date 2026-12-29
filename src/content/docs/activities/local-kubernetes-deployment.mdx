@@ -34,7 +34,7 @@ This activity uses minikube because it is a good laptop cluster for one class se
 
 ## Start the Cluster
 
-First, start a cluster on your laptop and look at what Kubernetes runs before you add anything of your own.
+Before you deploy anything, make the cluster itself visible. You will start minikube, enable the ingress addon this activity depends on, then inspect what Kubernetes placed on the node. A new cluster is not empty: it already runs the Pods that make Kubernetes work. Seeing them now lets you tell the difference between the cluster's own infrastructure and the application you are about to add.
 
 <Steps>
 
@@ -71,7 +71,7 @@ First, start a cluster on your laptop and look at what Kubernetes runs before yo
    minikube addons enable ingress
    ```
 
-   The ingress addon gives you a local HTTP entry point later in the activity.
+   Addons are optional components that minikube can install into the cluster for you. This one installs an ingress controller, which you will use at the end of class to reach your app from a browser.
 
 5. **Look at what is running:**
 
@@ -81,9 +81,13 @@ First, start a cluster on your laptop and look at what Kubernetes runs before yo
    docker ps
    ```
 
-   You should see one node in `Ready` state and about ten Pods, most of them in the `kube-system` namespace. These are the parts of Kubernetes itself; you have not deployed anything yet. A Pod in `Completed` status is normal: it did a one-time setup task and finished.
+   Each command shows a different layer:
 
-   `docker ps` shows a single `minikube` container for the whole cluster. That container is the node, and every Pod runs inside it.
+   - **`kubectl get nodes`** shows one node in `Ready` state. A production cluster would list many machines here.
+   - **`kubectl get pods -A`** shows about ten Pods across all namespaces, although you have not deployed anything yet. Most are in `kube-system`, where Kubernetes keeps its own components. Look for names you know from the lecture, such as `etcd`, `kube-apiserver`, and `kube-scheduler`. Your own application should not go in that namespace, so you will create one for it in the next section.
+   - **`docker ps`** shows a single `minikube` container for the whole cluster. To Kubernetes that container looks like a complete machine, and every Pod runs inside it rather than next to it on your laptop.
+
+   One or more Pods may show `Completed`. They ran a one-time setup task for the ingress addon and finished cleanly, so this is not an error. Kubernetes keeps them so you can still read their logs.
 
 </Steps>
 
@@ -95,7 +99,7 @@ First, start a cluster on your laptop and look at what Kubernetes runs before yo
 
 ## Create a Namespace and Configuration
 
-Now create the first pieces of desired state. A namespace scopes all the objects you are about to create to one named bucket, which makes cleanup at the end a single command. A ConfigMap and a Secret store the two values the web workload will render into its page.
+Now create the first pieces of desired state. A namespace scopes all the objects you are about to create to one named bucket, which makes cleanup at the end a single command. A ConfigMap and a Secret then store the two values the app will show on its page. Keeping them outside the container image means you can change the page later without building a new image, which you will do in a later section.
 
 <Steps>
 
@@ -118,10 +122,10 @@ Now create the first pieces of desired state. A namespace scopes all the objects
    kubectl config get-contexts
    ```
 
-   In the last output, the row marked with `*` is the cluster `kubectl` is talking to. It should show `minikube` under `NAME` and `cs312-minikube` under `NAMESPACE`. From now on, every `kubectl` command uses that namespace unless you say otherwise.
+   In the last output, the row marked with `*` is the cluster `kubectl` is talking to. It should show `minikube` under `NAME` and `cs312-minikube` under `NAMESPACE`. Without this step, `kubectl` would look in the `default` namespace and your objects would seem to be missing. From now on, every command in this activity uses `cs312-minikube` unless it says otherwise.
 
    <Aside type="note" title="More than one row?">
-   Other Kubernetes tools on your laptop, such as Docker Desktop, add their own rows. That is normal. Only the row marked with `*` matters.
+   `kubectl` remembers every cluster you have ever set up on this laptop, for example through Docker Desktop, and each one adds a row. That is normal. Only the row marked with `*` receives your commands, and it should be `minikube`.
    </Aside>
 
 3. **Create `web-config.yaml`:**
@@ -167,7 +171,9 @@ Now create the first pieces of desired state. A namespace scopes all the objects
    echo 'PASTE_THE_VALUE' | base64 --decode; echo
    ```
 
-   Your ONID comes back. Base64 is an encoding, not encryption: anyone who can read the Secret can read the value. You may also spot your ONID in plain text further down, because `kubectl apply` keeps a copy of the file you applied.
+   Your ONID comes back. Base64 is an encoding, not encryption, so anyone who can read the Secret object can read the value. You may also spot your ONID in plain text further down, because `kubectl apply` keeps a copy of the file you applied.
+
+   What a Secret gives you is an access-control boundary. An administrator can decide which users and which Pods may read Secrets, separately from ordinary configuration, and can turn on encryption for the place where the cluster stores them.
 
 </Steps>
 
@@ -179,7 +185,7 @@ Why is the `owner` value safer in a Secret than in a ConfigMap or hardcoded into
 
 ## Deploy a Stateless Web Workload
 
-Now deploy the app. A Deployment keeps two copies of a small To-Do app running, and a Service gives them one stable address inside the cluster.
+With the namespace and configuration in place, you can now create the web workload itself. A Deployment keeps two identical copies of a small To-Do app running at all times, and a Service gives the pair one stable address inside the cluster. The app is stateless here: either copy can be thrown away and replaced, which is what makes the next two sections possible. Once it runs, you will take it apart to see how the Deployment, its Pods, and the Service fit together.
 
 <Steps>
 
@@ -261,7 +267,7 @@ Now deploy the app. A Deployment keeps two copies of a small To-Do app running, 
          targetPort: 8080
    ```
 
-   The container runs [cs312-todo](https://github.com/adulbrich/cs312-todo), a small To-Do app built for this course. Four things to notice in the file:
+   The container runs [cs312-todo](https://github.com/adulbrich/cs312-todo), a small To-Do app built for this course. This is the longest file in the activity, and you do not need to understand every line. Four parts matter for what comes next:
 
    - **`env`** builds the page heading from the Secret (`OWNER`) and the ConfigMap (`MESSAGE`).
    - **`readinessProbe`** asks "can this Pod take requests right now?" by calling `/readyz`, which also checks the app's database.
@@ -277,7 +283,7 @@ Now deploy the app. A Deployment keeps two copies of a small To-Do app running, 
    kubectl rollout status deployment/orchestra-web
    ```
 
-   The rollout status should end with `successfully rolled out`.
+   The second command waits until both Pods are ready, then ends with `successfully rolled out`. You never told Kubernetes to start a container. You described the result you want, two ready replicas, and it keeps working until that is true.
 
 3. **See what the Deployment created:**
 
@@ -294,7 +300,7 @@ Now deploy the app. A Deployment keeps two copies of a small To-Do app running, 
    pod/orchestra-web-8fcd97879-vkv2p
    ```
 
-   The Deployment created a ReplicaSet, and the ReplicaSet created two Pods.
+   Each name extends the one above it. The Deployment manages the ReplicaSet, and the ReplicaSet keeps the right number of Pods running. You only ever edit the Deployment; the rest follows from it.
 
 4. **Look inside one Pod:**
 
@@ -304,7 +310,11 @@ Now deploy the app. A Deployment keeps two copies of a small To-Do app running, 
    kubectl describe pod POD_NAME
    ```
 
-   The output is long. Find these lines: `Controlled By` names the ReplicaSet, `Environment` shows that `OWNER` comes from the Secret without showing its value, and `Liveness` and `Readiness` show your two probes.
+   The output is long, and it is the first place to look when a Pod misbehaves. For now, find three things you wrote or saw earlier:
+
+   - **`Controlled By`** names the ReplicaSet from the previous step.
+   - **`Environment`** shows that `OWNER` comes from the Secret, without showing its value.
+   - **`Liveness`** and **`Readiness`** show the two probes from your file.
 
 5. **Start a client Pod inside the cluster:**
 
@@ -313,7 +323,7 @@ Now deploy the app. A Deployment keeps two copies of a small To-Do app running, 
    kubectl wait --for=condition=Ready pod/client
    ```
 
-   The Service only has an address inside the cluster, so you need something inside to call it from. This Pod just sleeps for two hours, and you will run commands in it.
+   Your Service has an address that only works inside the cluster, so your laptop cannot reach it yet. This Pod gives you a place inside the cluster to send requests from, the way another service in the same application would. It only sleeps for two hours, and you will run commands in it for the rest of the activity.
 
 6. **Call the Service by name:**
 
@@ -327,7 +337,7 @@ Now deploy the app. A Deployment keeps two copies of a small To-Do app running, 
          <h1>YOUR_ONID: This page is coming from a Deployment behind a Service.</h1>
    ```
 
-   You used the name `orchestra-web`, not a Pod name or an IP address. The Service picked one of the two Pods to answer.
+   Your identifier from the Secret and your message from the ConfigMap are both in the heading, so the whole chain works. Notice the address you used: `orchestra-web` is the name of the Service, which the cluster's own DNS turns into an address. You did not need to know which Pods exist or where they run. The Service picked one of the two to answer.
 
 </Steps>
 
@@ -339,7 +349,9 @@ Docker Compose also let services reach each other by name on one machine. What n
 
 ## Take One Pod's Database Down
 
-You have two Pods behind one Service. In this section you break one of them and watch the Service stop using it. A second terminal shows which Pod answers each request, so you can see the switch as it happens.
+In production, a copy of your app can be running and still be unable to do its job, for example because it lost its database. Kubernetes uses the two probes in your file to tell these situations apart. A failing readiness probe means "stop sending requests here". A failing liveness probe means "restart this container".
+
+Here you break the database inside one of your two Pods and see which reaction you get. A second terminal sends a steady stream of requests and shows which Pod answers each one, so you can watch the Service move traffic away from the broken Pod and back again.
 
 <Steps>
 
@@ -353,7 +365,7 @@ You have two Pods behind one Service. In this section you break one of them and 
    done
    ```
 
-   This is the command you just used, in a loop. The app writes its Pod name in the page footer, and `grep -o` prints only that name:
+   This plays the part of your users. It is the command you just used, in a loop. The app writes its Pod name in the page footer, and `grep -o` prints only that name:
 
    ```text title="Example Output"
    orchestra-web-8fcd97879-4fdpl
@@ -361,7 +373,7 @@ You have two Pods behind one Service. In this section you break one of them and 
    orchestra-web-8fcd97879-vkv2p
    ```
 
-   Both Pod names appear, in no fixed order: the Service spreads requests over its Pods. Leave this running, and place the window where you can see it. You will use it in this section and the next.
+   Both Pod names appear, in no fixed order: the Service spreads requests over its Pods. This is what normal looks like, so you will recognize the change when it comes. Leave this running, and place the window where you can see it. You will use it in this section and the next.
 
 2. **In your first terminal, see where the Service sends requests:**
 
@@ -370,7 +382,7 @@ You have two Pods behind one Service. In this section you break one of them and 
    kubectl describe service orchestra-web
    ```
 
-   Each Pod has its own address in the `IP` column. In the Service output, find the `Endpoints` line: it lists the addresses of your two web Pods. Those are the Pods that receive requests.
+   Each Pod has its own address in the `IP` column. In the Service output, find the `Endpoints` line: it lists the addresses of your two web Pods. That line is the Service's current list of Pods to send requests to, and Kubernetes keeps it up to date. Remember it, because you will compare it with the same line in a moment.
 
 3. **Break the database in one Pod:**
 
@@ -404,7 +416,7 @@ You have two Pods behind one Service. In this section you break one of them and 
 
    The broken Pod shows `0/1` under `READY`, and its address is gone from the `Endpoints` line. Its readiness probe failed three times in a row, five seconds apart, so the Service stopped sending it requests. That is why the failures lasted about 15 seconds.
 
-   `RESTARTS` is still `0`. The liveness probe never failed, because the app itself is running fine.
+   `RESTARTS` is still `0`. The liveness probe never failed, because the app itself is running fine, so Kubernetes had no reason to restart it. Your users lost some requests for a few seconds, and then the healthy Pod carried the load alone.
 
 5. **Repair the database:**
 
@@ -413,7 +425,7 @@ You have two Pods behind one Service. In this section you break one of them and 
      --post-data '{"db_down": false}' http://$POD_IP:8080/faults; echo
    ```
 
-   In the second terminal, the repaired Pod's name comes back within a few seconds. Kubernetes returned it to the Service without restarting it.
+   In the second terminal, the repaired Pod's name comes back within a few seconds. The readiness probe passed again, so Kubernetes put the Pod back on the Service's list. Nobody had to restart or redeploy anything.
 
 </Steps>
 
@@ -425,7 +437,9 @@ The readiness probe failed for as long as the database was down, yet Kubernetes 
 
 ## Watch the Control Loop Heal and Update Your App
 
-Kubernetes keeps comparing what you asked for with what is running, and fixes any difference. Here you create three differences and watch it respond. Keep the second terminal running and visible.
+This section puts the control loop from the lecture directly in front of you. Kubernetes constantly compares the state you asked for with the state it observes, and acts whenever the two differ. You will create that difference in three ways: remove a Pod, ask for more Pods, and replace every Pod to pick up new configuration. Each time, you change or break one thing and Kubernetes does the rest.
+
+Keep the second terminal running and visible. It shows whether your users would have noticed.
 
 <Steps>
 
@@ -438,9 +452,9 @@ Kubernetes keeps comparing what you asked for with what is running, and fixes an
    kubectl get pods -w
    ```
 
-   `--wait=false` returns immediately, so you can watch what happens next. `-w` keeps printing a new line each time a Pod changes. The Pod you deleted shows `Terminating`, and a Pod with a new name is already starting. You asked for two, so Kubernetes made another.
+   `--wait=false` returns immediately, so you can watch what happens next. `-w` keeps printing a new line each time a Pod changes. The Pod you deleted shows `Terminating`, and a Pod with a new name is already starting. The Deployment still asks for two Pods and only one was left, so the control loop created another. Nobody asked it to.
 
-   When the new Pod shows `1/1`, press Ctrl+C. In the second terminal, the deleted Pod's name has disappeared, the new one has taken its place, and the page kept answering.
+   When the new Pod shows `1/1`, press Ctrl+C. In the second terminal, the deleted Pod's name has disappeared, the new one has taken its place, and the page kept answering. Notice that the replacement is a new Pod with a new name, not the old one brought back. This is why clients use the Service name and never a Pod name.
 
 2. **Ask for three Pods:**
 
@@ -449,9 +463,11 @@ Kubernetes keeps comparing what you asked for with what is running, and fixes an
    kubectl get pods -w
    ```
 
-   A third Pod appears and becomes `1/1` within a few seconds. Press Ctrl+C. A third name now shows up in the second terminal. You did not start a Pod yourself: you changed the number, and Kubernetes did the rest.
+   A third Pod appears and becomes `1/1` within a few seconds. Press Ctrl+C. A third name now shows up in the second terminal. This is what declarative means in practice: you did not start a Pod, you changed the desired number from two to three. The same control loop that healed the deleted Pod noticed the difference and closed it.
 
 3. **Change the message, and see that the page does not change:**
+
+   So far you changed how many Pods run. Now change what they show.
 
    Open `web-config.yaml` and replace the `message` value, keeping the quotes:
 
@@ -466,7 +482,7 @@ Kubernetes keeps comparing what you asked for with what is running, and fixes an
    kubectl exec client -- wget -qO- http://orchestra-web | grep '<h1>'
    ```
 
-   You still get the **old** message. That is expected: the ConfigMap has changed, but the app read it only once, when its Pod started. The running Pods need to be replaced.
+   You still get the **old** message. That is expected. The ConfigMap has changed, but the app read it only once, when its Pod started. Kubernetes does not step in either, because nothing in the Deployment changed: it asks for three Pods and it has three. To show the new message, the Pods must be replaced.
 
 4. **Replace the Pods and watch the switch:**
 
@@ -475,7 +491,7 @@ Kubernetes keeps comparing what you asked for with what is running, and fixes an
    kubectl rollout status deployment/orchestra-web
    ```
 
-   Watch the second terminal while this runs. Within a few seconds, the three old Pod names give way to three new ones. Kubernetes starts a new Pod, waits until it is ready, and only then removes an old one, so the page stays available the whole time.
+   Watch the second terminal while this runs. Within a few seconds, the three old Pod names give way to three new ones. This is a rolling update: Kubernetes starts a new Pod, waits until its readiness probe passes, and only then removes an old one. At least three ready Pods are running at every moment, so the page stays available while everything behind it is replaced.
 
 5. **Fetch the heading again:**
 
@@ -483,7 +499,9 @@ Kubernetes keeps comparing what you asked for with what is running, and fixes an
    kubectl exec client -- wget -qO- http://orchestra-web | grep '<h1>'
    ```
 
-   Now you get the **new** message. Go to the second terminal and stop the loop with Ctrl+C.
+   Now you get the **new** message. Every Pod behind the Service has been replaced since the start of this section, and the address you use has not changed once.
+
+   Go to the second terminal and stop the loop with Ctrl+C. You will need that terminal for something else next.
 
 </Steps>
 
@@ -495,7 +513,7 @@ You changed the ConfigMap, but the page stayed the same until you restarted the 
 
 ## Publish the Page Through Ingress
 
-So far, only the client Pod can reach the app. An Ingress opens an HTTP entry point into the cluster, so your browser can reach it too.
+The Service is still internal to the cluster: the client Pod can reach your app, but your browser cannot. An Ingress gives the cluster one HTTP entry point and decides which Service each request goes to. In production, one Ingress can send many hostnames and paths to different Services, so users only ever need a normal web address. Here you route everything to your one app, then open it in your browser.
 
 <Steps>
 
@@ -521,7 +539,7 @@ So far, only the client Pod can reach the app. An Ingress opens an HTTP entry po
                      number: 80
    ```
 
-   This sends every path to the `orchestra-web` Service on port 80. The ingress addon you enabled at the start does the actual forwarding.
+   The rule says that every path (`/` and everything below it) goes to the `orchestra-web` Service on port 80. This object only describes the routing. The ingress controller you installed with the addon at the start reads it and does the actual forwarding.
 
 2. **Apply the Ingress:**
 
@@ -535,7 +553,7 @@ So far, only the client Pod can reach the app. An Ingress opens an HTTP entry po
    minikube tunnel
    ```
 
-   The tunnel connects your laptop to the cluster. On macOS it may ask for your password, because it needs permission to use port 80. Leave it running.
+   The cluster runs inside a container, so its entry point is not directly reachable from every laptop. The tunnel connects the two. On macOS it may ask for your password, because it needs permission to use port 80. Leave it running.
 
 4. **In your first terminal, fetch the page through the Ingress:**
 
@@ -556,13 +574,13 @@ So far, only the client Pod can reach the app. An Ingress opens an HTTP entry po
    </TabItem>
    </Tabs>
 
-   You should see the same heading as before. This time the request came from your laptop, not from inside the cluster. If you see `404 Not Found`, the Ingress is still starting: wait a few seconds and run the command again.
+   You should see the same heading as before, but it took a new route: from your laptop to the ingress controller, which passed it to one of the three Pods behind your Service. If you see `404 Not Found`, the Ingress is still starting: wait a few seconds and run the command again.
 
 5. **Open the page in your browser:**
 
    Go to `http://127.0.0.1/` on macOS or Windows. On Linux, use the address that `minikube ip` prints.
 
-   Your ONID and your new message are in the heading, above five demo tasks. Reload a few times and look at the footer: the Pod name changes, because the Service is still spreading requests over your three Pods.
+   This is the end state of the activity: a real app, running on Kubernetes, with your own text on it. Your ONID and your new message are in the heading, above five demo tasks. Reload a few times and look at the footer: the Pod name changes, because requests are still spread over your three Pods.
 
    If you add a task, it may disappear when you reload. Each Pod keeps its own list in memory. The first extra below fixes that with a volume.
 
