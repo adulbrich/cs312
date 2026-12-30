@@ -21,7 +21,7 @@ prereq_assignment: minecraft-1-manual-server
 prereq_lectures: containerization, cloud-networking-storage-and-identity
 prereq_labs: containerizing-a-web-application, image-registry-backups-and-version-switching
 new_scope: containerized operation with pinned image versions in ECR, safe upgrade and rollback, and S3 backup and restore
-persistent_requirements: AWS Academy only; service returns after a host reboot; world data persists; cost controls documented; minimize public exposure; AI use note in the PDF
+persistent_requirements: AWS Academy only; service returns after a host reboot; world data persists; cost controls documented; minimize public exposure; AI use note in the PDF; lint and format checks pass
 story_beat: the server crashed during the CEO's first session and leadership now demands enterprise-grade reliability
 */}
 
@@ -51,8 +51,8 @@ Your manual setup works, but it drifts every time someone touches it, upgrades b
   - `docker compose` is allowed but not required for a single container.
   - Plain `docker run`, Podman, or equivalent is acceptable if reproducible.
 - Service must be reachable by clients on `25565/tcp`.
-  - Verify reachability using:
-    ```shell title="Verify Reachability Using"
+  - Verify reachability with an external port scan, for example:
+    ```shell title="Verify Reachability"
     nmap -sV -Pn -p T:25565 <public-endpoint>
     ```
 - Runtime configuration is externalized (environment variables and/or mounted config).
@@ -104,10 +104,17 @@ Your manual setup works, but it drifts every time someone touches it, upgrades b
 Your documentation must include:
 
 - Build + publish workflow (conceptual steps, not command dump only).
-- ECR usage expectations and image tag policy.
+- ECR usage expectations, repository URI, and image tag policy.
 - Runtime architecture diagram (simple is acceptable).
 - Backup and restore runbook for S3.
 - Upgrade and rollback runbook with explicit checks.
+- The container definition and every script or Dockerfile you wrote, as code blocks.
+
+### G. Linting and Formatting
+
+- Your container definition and every script or Dockerfile you write must pass a standard linter for their format, e.g. [`docker compose config`](https://docs.docker.com/reference/cli/docker/compose/config/) and [`yamllint`](https://yamllint.readthedocs.io/en/stable/) for a Compose file, [`hadolint`](https://github.com/hadolint/hadolint) for a Dockerfile, and [`shellcheck`](https://www.shellcheck.net/) for a shell script. Equivalent tools are fine.
+- If you start the container with a plain `docker run` command, keep it in a script so it can be checked.
+- Show each command and its output in the PDF. If a tool prints nothing when a file passes, also show the exit status with `echo $?`.
 
 ## Hints
 
@@ -117,15 +124,25 @@ These pointers address the most common friction points so you can focus on the o
 - If you use `itzg/minecraft-server`, remember that the image tag and the Minecraft server version are not the same thing. Prefer pinned upstream release tags over floating tags, and document any pinned `VERSION=...` change as part of the deployable version.
 - If you use a named volume rather than a bind mount, create and verify your persistence marker from inside the container instead of assuming a host `world/` path exists.
 - S3 backup and restore on AWS Academy: use `aws s3 cp` to upload and download. A tar archive of the world directory is a sufficient backup artifact.
+- Lint each file you wrote with the command for its type:
+  ```bash title="Lint Your Files"
+  docker compose config --quiet    # Compose file: valid configuration
+  yamllint docker-compose.yml      # Compose file: YAML style
+  hadolint Dockerfile
+  shellcheck start-server.sh
+  ```
+  Keep `--quiet`: without it, `docker compose config` prints your environment values, including passwords. By default, `yamllint` fails on lines over 80 characters, which an ECR image URI can exceed. Raise [`line-length`](https://yamllint.readthedocs.io/en/stable/rules.html#module-yamllint.rules.line_length) in a `.yamllint` file.
 
 ## What You'll Submit
 
-1. **Operator Runbook (PDF)** containing all required documentation sections, the container deployment definition (`docker-compose.yml` or equivalent as a code block), and ECR repository URI with versioning policy and image provenance notes. The PDF must also include an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
-2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
-    1. Show the running container (`docker ps` or equivalent), run `nmap -sV -Pn -p T:25565 <public-endpoint>` to confirm reachability and display your custom MOTD, then reboot the host and confirm the container returns automatically.
-    2. Identify the persistent world location used by your deployment (bind mount or named volume), create a marker file there, stop and remove the container, recreate it from the same image, and show the marker file and prior world data still exist after recreate.
-    3. Before changing versions, show the S3 backup artifact for that change window, then upgrade to a newer pinned deployable version and confirm the service is healthy (e.g., `nmap` or container status). Roll back to the prior known-good version and confirm it runs correctly. If the version difference depends on runtime configuration such as `VERSION=...`, show that change explicitly.
-    4. Upload a world data backup artifact to S3, then restore from that backup to the live service and confirm the service is healthy after restore.
+1. **Operator Runbook (PDF)** that another operator could execute without asking you questions. It must contain every PDF item in the rubric, including an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
+2. **Narrated screen recording (max 3 minutes)**. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
+    1. **Recovery:** show both pinned versions in ECR and the running container's image tag with `docker ps`. Reboot the host. Before you log back in, run `nmap -sV -Pn -p T:25565 <public-endpoint>` from your machine until it shows your MOTD, which must include your name or student ID.
+    2. **Persistence:** create a marker file in the world data. Stop, remove, and recreate the container, then show that the file is still there.
+    3. **Upgrade and rollback:** upload a world backup to S3 and show the bucket's public access settings and lifecycle rule. Upgrade to the second version and show that the server is healthy, then roll back and show it again. If the versions differ by a setting such as `VERSION=...`, show that change.
+    4. **Restore:** restore the backup from checkpoint 3 to the live service and show that the server is healthy.
+
+Equivalent commands and tools are fine.
 
 ## Rubric
 
