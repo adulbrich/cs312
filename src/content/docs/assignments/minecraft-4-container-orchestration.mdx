@@ -87,7 +87,7 @@ You must demonstrate all of the following:
 - A rollback to the previous version.
 - One failure drill (choose one):
   - **Node reboot**: reboot the EC2 host; brief downtime during the reboot is acceptable on single-node k3s, but k3s and Minecraft must recover automatically with world data intact.
-  - **Bad deploy**: push a deployment with a broken or missing image tag; show rollout failure detection and the rollback process restoring service.
+  - **Bad deploy**: push a deployment with a broken or missing image tag; show rollout failure detection and the rollback process restoring service. This recovery does not count as the planned rollback above.
   - **Resource exhaustion**: simulate a resource constraint (e.g., set extremely low memory limits); show OOM or restart detection and recovery.
 - During the drill, show at least one authoritative Kubernetes diagnostic view appropriate to the failure, such as `kubectl describe`, `kubectl get events`, `kubectl rollout status/history`, or `kubectl logs`.
 
@@ -100,13 +100,14 @@ Your PDF must be usable by another operator with no prior knowledge of your setu
 - Architecture diagram showing EC2, k3s, all Kubernetes resources (Deployment or StatefulSet, Service, PVC, ConfigMap/Secret), ECR, and S3.
 - Runbook covering: deployment procedure, service exposure on 25565, rollout/rollback steps, backup procedure, and step-by-step restore from S3.
 - Tradeoff notes justifying your workload controller choice, persistence approach, service exposure choice, probe configuration, and resource limits.
-- Link to your version control repository and a concise file map identifying the exact submission files. This must cover your IaC code, Kubernetes manifests or Helm values, and any supporting automation you used (for example: Ansible, cloud-init, scripts). You may also include selected code blocks in the PDF, but the grader must be able to locate the exact submitted configuration quickly.
+- Cost controls: instance size, stop schedule, and at least one additional guardrail.
 - Teardown checklist to prevent runaway cost after the assignment ends.
+- Every Kubernetes manifest or Helm values file, every infrastructure code file, and any supporting automation (for example: Ansible, cloud-init, scripts), as code blocks labeled with their file paths. Leave out state files, passwords, tokens, and keys. In a Kubernetes Secret, replace the values: base64 is an encoding, not encryption, so anyone can decode them.
 
 ### F. Linting and Formatting
 
 - Extend your Ops 3 lint job to the Kubernetes code, e.g. [`kubeconform`](https://github.com/yannh/kubeconform) for manifests or [`helm lint`](https://helm.sh/docs/helm/helm_lint/) for a chart. Equivalent tools are fine.
-- The job must still check the infrastructure code and any other automation you submit, and it must fail when a check fails. The passing run for your submitted code is your evidence.
+- The job must still check the infrastructure code and any other automation you submit, and it must fail when a check fails. A screenshot of the passing run for your submitted code is your evidence.
 
 ## Hints
 
@@ -131,19 +132,14 @@ You may use any Minecraft server software you like. The key is that your documen
 
 ## What You'll Submit
 
-1. **Architecture and Operations Documentation (PDF)** that another operator could use to deploy, operate, roll back, and restore the server without asking you questions. Include:
-   - an architecture diagram,
-   - a runbook covering deployment, service exposure, rollout and rollback, backup, and restore,
-   - your tradeoff notes,
-   - cost controls and a teardown checklist,
-   - a repository link and file map for the submitted automation and configuration,
-   - a link to and a screenshot of the passing lint run,
-   - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
-2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
-   1. Show the k3s node ready and the Minecraft pod running (`kubectl get nodes`, `kubectl get pods`). Use `kubectl describe pod` to show the pinned ECR image tag, the probes, and the resource requests and limits. Run an external port scan, e.g. `nmap -sV -Pn -p T:25565 <public-endpoint>`, showing the port open with your custom MOTD. Show the Security Group rules.
-   2. `kubectl delete pod <minecraft-pod>` followed by `kubectl get pods` showing the replacement pod come up, then evidence that the replacement pod mounts the same PVC and that the world directory still contains your data. If you need a concrete verification pattern, adapt the persistence-check approach from [Ops 2, section B](/assignments/minecraft-2-containerized-server/#b-state-boundary-and-persistence). Show a world backup in S3 that your documented trigger or schedule created.
-   3. Roll out a new image version (e.g., `kubectl set image` or a manifest update), confirm it deploys, then roll back to the previous version. Confirm the previous version is running and the server is joinable.
-   4. Execute your chosen failure drill: introduce the failure, show authoritative diagnostic output (`kubectl describe`, events, rollout status/history, logs, or equivalent), complete the recovery, and confirm the server is joinable with world data intact.
+1. **Architecture and Operations Documentation (PDF)** that another operator could use to deploy, operate, roll back, and restore the server without asking you questions. It must contain every PDF item in the rubric, including your code files and an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
+2. **Narrated screen recording (max 3 minutes)**. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
+    1. **Cluster:** run `kubectl get nodes,pods,svc`, then `nmap -sV -Pn -p T:25565 <public-endpoint>` from your machine until it shows your MOTD, which must include your name or student ID. Run `kubectl describe pod` and show the probes and the resource requests and limits.
+    2. **Persistence and backup:** create a marker file in the world data, as in [Ops 2, section B](/assignments/minecraft-2-containerized-server/#b-state-boundary-and-persistence), and delete the pod. Show that the replacement uses the same volume and that the file is still there. Show the backup in S3 and the trigger or schedule that created it.
+    3. **Rollout and rollback:** roll out a new image version and show that the server is healthy, then roll back and show it again. With a GitOps controller, roll back with a Git revert.
+    4. **Failure drill:** cause the failure you chose and show it with `kubectl describe`, events, rollout status, or logs. Recover, then run the port scan and show the marker file again.
+
+Equivalent commands and tools are fine.
 
 ## Rubric
 

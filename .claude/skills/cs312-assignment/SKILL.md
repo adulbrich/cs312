@@ -251,7 +251,7 @@ Requirements sections define what the student must build. Lettered subsections (
 
 **Documentation requirement:** Every assignment has a documentation requirement, but the scope grows with each assignment. Assignment 1 requires a runbook. Assignment 3 requires the runbook plus an architecture diagram, Terraform variable docs, a change process, and a teardown checklist. State the required sections explicitly.
 
-**Linting requirement:** The last lettered section, from Ops 2. Ops 1 has none. Submitted code passes the standard linter and formatter for its tool. Name tools with "e.g." and accept equivalents. In Ops 2 the command output goes in the PDF; from Ops 3 the checks run in GitHub Actions and the passing run is the evidence, as a screenshot in Ops 3.
+**Linting requirement:** The last lettered section, from Ops 2. Ops 1 has none. Submitted code passes the standard linter and formatter for its tool. Name tools with "e.g." and accept equivalents. In Ops 2 the command output goes in the PDF; from Ops 3 the checks run in GitHub Actions and the passing run is the evidence, as a screenshot in Ops 3 and 4.
 
 **Tool-neutral wording:** Name the outcome, then the tool as an example: "an external port scan, e.g. `nmap …`". Accept OpenTofu wherever Terraform is accepted. This applies to rubric rows too.
 
@@ -284,7 +284,7 @@ End the Hints section with a sentence affirming student autonomy on implementati
 
 1. **[Document type] (PDF)** [operator-facing standard]. Include:
    - [each required documentation section],
-   - [the submitted files from Ops 2: code blocks in Ops 2 and 3, a repository link and file map in Ops 4 and 5],
+   - [the submitted files from Ops 2: code blocks in Ops 2 to 4, a repository link and file map in Ops 5],
    - [from Ops 2: lint evidence],
    - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
 2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
@@ -296,7 +296,7 @@ End the Hints section with a sentence affirming student autonomy on implementati
 
 Every assignment has exactly two deliverables: a PDF and a narrated screen recording. Both are always present.
 
-**PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions." Always requires the AI use note, worded as in the template. List every part that the Completeness rows check, and nothing they do not, so the list and the rubric match. Ops 1 to 3 have one rubric row per PDF item, so their pages point to the rubric instead of repeating the list.
+**PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions." Always requires the AI use note, worded as in the template. List every part that the Completeness rows check, and nothing they do not, so the list and the rubric match. Ops 1 to 4 have one rubric row per PDF item, so their pages point to the rubric instead of repeating the list.
 
 **Ask before you grade:** Every rubric row grades something the Requirements or "What You'll Submit" sections name. "It must contain every PDF item in the rubric" does not count as asking. Do not add a requirement from an open issue that this change does not implement.
 
@@ -308,7 +308,7 @@ Every assignment has exactly two deliverables: a PDF and a narrated screen recor
 - Middle checkpoints test the specific skills introduced in this assignment (persistence, automation, orchestration, etc.).
 - One checkpoint, usually the last, demonstrates a complete lifecycle or failure-recovery event (reboot and recovery, destroy and rebuild, pod failure and recovery, incident drill).
 - Every checkpoint requires something a student cannot fake: a port scan showing the MOTD, service status after a reboot, a destroy and rebuild, a running pod after failure.
-- In Ops 4 and 5, every checkpoint has exactly four observable elements, the same four in the page and in the rubric row. In Ops 1 to 3, each rubric row is one yes/no item, and the checkpoints together show all of them.
+- In Ops 5, every checkpoint has exactly four observable elements, the same four in the page and in the rubric row. In Ops 1 to 4, each rubric row is one yes/no item, and the checkpoints together show all of them.
 - When a requirement has observable state (Security Group rules, a lifecycle rule, probes on the running pod), show it in a checkpoint. When it is only reasoning (why this instance size, why this threshold), it earns no points.
 
 ### 7. Rubric
@@ -370,16 +370,16 @@ Be consistent in how you define rating tiers across criteria. Make sure tiers ar
 
 When a criterion has multiple sub-elements, name them explicitly in the description and in each rating tier: "All four elements", "Three of four elements", "Two of four elements", "One or zero elements." This makes grading mechanical and defensible.
 
-### Yes/No Criteria (Ops 1 to 3)
+### Yes/No Criteria (Ops 1 to 4)
 
 One row per item and two ratings, full points or 0:
 
 - **Video:** eight rows, 10 points each. Title: `Video: [Item] (10)`. Ratings: `Yes`, "Clearly shown." and `No`, "Missing or unclear."
-- **PDF:** 20 points in total, checked for presence only, 2 points per row, except the longest parts: setup (6) and operations (4) in Ops 1, and the code row (4) in Ops 2 and 3. Title: `PDF: [Item] (N)`. Ratings: `Yes`, "Present." and `No`, "Missing or incomplete." The linter row also requires that every check passes. Graders see only the PDF and the video, so no row may depend on opening the student's repository.
+- **PDF:** 20 points in total, checked for presence only, 2 points per row, except the longest parts: setup (6) and operations (4) in Ops 1, and the code row (4) in Ops 2 to 4. Title: `PDF: [Item] (N)`. Ratings: `Yes`, "Present." and `No`, "Missing or incomplete." The linter row also requires that every check passes. Graders see only the PDF and the video, so no row may depend on opening the student's repository.
 
 A row that names two facts earns its points only when both are there. Two rows must not check the same thing: a service that answers after a reboot has also started by itself, so that is one row. Do not grade again what an earlier assignment already graded, unless this assignment produces it in a new way.
 
-### Video Checkpoint Criteria (Ops 4 and 5)
+### Video Checkpoint Criteria (Ops 5)
 
 Four rows, one per checkpoint, 20 points each. Title: `Video: [What it proves] (20)`. Description: `Video checkpoint N, four elements: (1) ..., (2) ..., (3) ..., (4) ....`
 
@@ -390,9 +390,9 @@ Four rows, one per checkpoint, 20 points each. Title: `Video: [What it proves] (
 | 10     | Two elements         | Two of four elements clearly shown.                                         |
 | 0      | One or zero elements | Fewer than two elements clearly shown.                                      |
 
-### Completeness Criteria (Ops 4 and 5)
+### Completeness Criteria (Ops 5)
 
-Four rows, 20 points in total, the same in both. Each checks that something is present or passes. None scores how well it is written.
+Four rows, 20 points in total. Each checks that something is present or passes. None scores how well it is written.
 
 | Title                                      | Checks                                                      |
 | ------------------------------------------ | ----------------------------------------------------------- |
