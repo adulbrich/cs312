@@ -22,7 +22,7 @@ order: 3
 prereq_assignment: minecraft-2-containerized-server
 prereq_lectures: infrastructure-as-code, configuration-management, ci-cd-pipelines
 prereq_labs: first-infrastructure-stack, automated-configuration-and-deployment
-new_scope: full automation of the stack with Terraform or OpenTofu for infrastructure, Ansible for the host, and GitHub Actions for image publishing
+new_scope: full automation of the stack with Terraform or OpenTofu for infrastructure, Ansible for the host, and GitHub Actions for image publishing; a rebuild from code restores the same world
 persistent_requirements: AWS Academy only; pinned image versions in ECR; S3 backup and restoreability; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section; lint and format checks pass
 story_beat: an acquired startup's CTO deleted the Minecraft instance and leadership wants an audit trail
 */}
@@ -81,14 +81,14 @@ A GitHub Actions workflow automates image publishing to ECR.
 - The workflow triggers when a git tag is pushed.
 - The workflow must acquire the deployable image and publish it to ECR. Re-tagging a pinned upstream image is acceptable; building from a Dockerfile is also acceptable if you completed that extra credit in Assignment 2.
 - The workflow must include a smoke test: run the image briefly and verify the Minecraft server initializes without errors.
-- At least one successful pipeline run must be evidenced (link to the Actions tab or screenshot).
+- At least one successful pipeline run must be shown in the video.
 
 ### D. Rebuild Proof
 
-- Demonstrate that `terraform destroy` followed by `terraform apply` (or the `tofu` equivalents) plus running the Ansible playbook produces a joinable Minecraft server.
-- Document what happens to world data in your rebuild strategy: the playbook should restore the world from S3 before starting the server so that players return to the same world after a rebuild.
-- Your rebuild evidence must make it clear whether the same world was restored or a fresh world was created.
-- A full end-to-end restore does not need to be shown in video if time-constrained, but the strategy must be documented.
+- Demonstrate that `terraform destroy` followed by `terraform apply` (or the `tofu` equivalents) plus running the Ansible playbook produces a joinable Minecraft server with the same world.
+- The playbook must restore the world from S3 before it starts the server, so that players return to the same world after a rebuild. A fresh world does not meet this requirement.
+- Prove the restore with a marker file, as in Ops 2: create it in the world data and back up the world before you destroy, then show the file after the rebuild.
+- Document your world-data recovery strategy.
 
 ### E. Documentation
 
@@ -97,14 +97,14 @@ Your documentation must include:
 - An architecture diagram showing AWS resources, Ansible configuration flow, and the CI/CD pipeline.
 - Terraform or OpenTofu inputs/variables and what they control.
 - A change process: how a teammate would propose and review infrastructure changes.
-- Link to your repository and a concise file map identifying the exact submission files for Terraform/OpenTofu, Ansible, GitHub Actions, and any supporting automation you used (for example: cloud-init, helper scripts, inventory files).
+- Every Terraform/OpenTofu, Ansible, and GitHub Actions file you wrote, and any supporting automation (for example: cloud-init, helper scripts, inventory files), as code blocks labeled with their file paths. Leave out state files, credentials, and keys.
 - A teardown checklist to prevent runaway cost.
 
 ### F. Linting and Formatting
 
 - A GitHub Actions job must lint and format-check your code on every push, not only when you push a tag.
 - Cover every kind of code you submit with the standard tool for it, e.g. `terraform fmt -check` or `tofu fmt -check`, [`tflint`](https://github.com/terraform-linters/tflint), [`ansible-lint`](https://docs.ansible.com/projects/lint/), [`yamllint`](https://yamllint.readthedocs.io/en/stable/), and [`shellcheck`](https://www.shellcheck.net/). Equivalent tools are fine.
-- The job must fail when a check fails. The passing run for your submitted code is your evidence.
+- The job must fail when a check fails. A screenshot of the passing run for your submitted code is your evidence.
 
 ## Hints
 
@@ -114,29 +114,22 @@ These pointers cover Minecraft-specific integration points and AWS Academy const
 - **Minecraft EULA and startup environment**: The Minecraft Docker image will exit immediately without starting if `EULA=TRUE` is not set. Pass this via the `environment` key in your Ansible Docker task alongside any memory settings (`JVM_OPTS`, `MEMORY`).
 - **Smoke test startup latency**: Minecraft takes 30 to 60 seconds to finish loading. A smoke test that checks for `"Done"` in `docker logs` immediately after `docker run` will always fail. Use a polling loop with a short sleep (e.g., `for i in $(seq 1 12); do sleep 10 && docker logs ...; done`) or the container's `--health-*` flags to wait for the server to be ready.
 - **World data volume**: The `itzg/minecraft-server` image stores all world data under `/data` inside the container. Mount a named volume or host directory to `/data` in your Ansible task. Your S3 restore step must populate that path before the server starts, or the server will generate a fresh world on every rebuild.
+- **What must survive `terraform destroy`**: Keep the S3 backup bucket and the ECR repository outside the stack you destroy. By default, the destroy fails on a bucket or repository that is not empty; if you force it, you lose the backup and the image.
+- **Restore and idempotency**: Restore from S3 only when `/data` has no world. A playbook that restores on every run overwrites the live world with an older copy and reports a change each time.
 - **AWS Academy credentials in GitHub Actions**: Academy credentials include `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN`. All three must be stored as GitHub Actions secrets and all three must be passed to `aws-actions/configure-aws-credentials`. These credentials are temporary and should be refreshed each time your Learner Lab session restarts or ends.
 
 You can use any Minecraft server software you like. You can choose the Linux distribution you prefer.
 
 ## What You'll Submit
 
-1. **PDF** that another operator could use to rebuild and change your deployment. Include:
-   - a brief design note, including how state is handled,
-   - an architecture diagram,
-   - the Terraform/OpenTofu variables and what they control,
-   - the change process,
-   - the world-data recovery strategy,
-   - a teardown checklist,
-   - a link to your repository with a brief file map for the submitted Terraform/OpenTofu, Ansible, GitHub Actions, and supporting automation files,
-   - a link to and a screenshot of the passing lint run,
-   - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
+1. **PDF** that another operator could use to rebuild and change your deployment. It must contain every PDF item in the rubric, including your code files, your [Service Ownership](/assignments/introduction/#service-ownership) section, revised from Ops 2 with a "what changed and why" note, and an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)). You may keep the Service Ownership section in your repository's `README.md` and include that file in the PDF.
+2. **Narrated screen recording (max 3 minutes)**. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
+    1. **Rebuild:** start with your server running. Create a marker file in the world data and back up the world to S3. Run `terraform destroy`, then `terraform apply`, and show the new resources with `LabInstanceProfile` attached to the instance.
+    2. **Configuration and restore:** run the Ansible playbook, then `nmap -sV -Pn -p T:25565 <public-endpoint>` from your machine until it shows your MOTD, which must include your name or student ID. Show that the marker file is back and which image the container runs.
+    3. **Idempotency:** run the playbook again and explain any task that reports a change.
+    4. **Pipeline:** show the GitHub Actions run, with its tag trigger, smoke test, and push to ECR.
 
-   Your repository's README must have a [Service Ownership](/assignments/introduction/#service-ownership) section, revised from Ops 2, with a "what changed and why" note.
-2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
-    1. Show `terraform apply` or `tofu apply` output with new resources created, then the Ansible playbook running against the provisioned instance, and confirm the Minecraft server is running after the playbook completes. Show the deployed Security Group rules and the `LabInstanceProfile` attached to the instance.
-    2. Run an external port scan, e.g. `nmap -sV -Pn -p T:25565 <public-endpoint>`, against the automated deployment to show the port open and display your custom MOTD. Then run the playbook again against the same host and show that it reports no errors and no unintended changes.
-    3. Show a successful GitHub Actions pipeline run in the Actions tab with the tag trigger, image acquisition/build, smoke test, and push steps visible.
-    4. Destroy the infrastructure from code, apply it again, run the Ansible playbook, and confirm the Minecraft server is joinable after the rebuild. Make it clear whether the same world was restored or a fresh world was created.
+Equivalent commands and tools are fine, including OpenTofu.
 
 ## Rubric
 
