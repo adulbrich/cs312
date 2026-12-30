@@ -23,7 +23,7 @@ prereq_assignment: minecraft-2-containerized-server
 prereq_lectures: infrastructure-as-code, configuration-management, ci-cd-pipelines
 prereq_labs: first-infrastructure-stack, automated-configuration-and-deployment
 new_scope: full automation of the stack with Terraform or OpenTofu for infrastructure, Ansible for the host, and GitHub Actions for image publishing; a rebuild from code restores the same world
-persistent_requirements: AWS Academy only; pinned image versions in ECR; S3 backup and restoreability; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section; lint and format checks pass
+persistent_requirements: AWS Academy only; pinned image versions in ECR; S3 backup and restoreability; cost controls documented; minimize public exposure; AI use note in the PDF; lint and format checks pass
 story_beat: an acquired startup's CTO deleted the Minecraft instance and leadership wants an audit trail
 */}
 
@@ -94,6 +94,7 @@ A GitHub Actions workflow automates image publishing to ECR.
 
 Your documentation must include:
 
+- A brief design note, including how state is handled.
 - An architecture diagram showing AWS resources, Ansible configuration flow, and the CI/CD pipeline.
 - Terraform or OpenTofu inputs/variables and what they control.
 - A change process: how a teammate would propose and review infrastructure changes.
@@ -103,7 +104,7 @@ Your documentation must include:
 ### F. Linting and Formatting
 
 - A GitHub Actions job must lint and format-check your code on every push, not only when you push a tag.
-- Cover every kind of code you submit with the standard tool for it, e.g. `terraform fmt -check` or `tofu fmt -check`, [`tflint`](https://github.com/terraform-linters/tflint), [`ansible-lint`](https://docs.ansible.com/projects/lint/), [`yamllint`](https://yamllint.readthedocs.io/en/stable/), and [`shellcheck`](https://www.shellcheck.net/). Equivalent tools are fine.
+- Cover every kind of code you submit with the standard tool for it, e.g. `terraform fmt -check` or `tofu fmt -check`, [`tflint`](https://github.com/terraform-linters/tflint), [`ansible-lint`](https://docs.ansible.com/projects/lint/), [`actionlint`](https://github.com/rhysd/actionlint) for GitHub Actions workflows, and [`shellcheck`](https://www.shellcheck.net/). Equivalent tools are fine.
 - The job must fail when a check fails. A screenshot of the passing run for your submitted code is your evidence.
 
 ## Hints
@@ -116,13 +117,22 @@ These pointers cover Minecraft-specific integration points and AWS Academy const
 - **World data volume**: The `itzg/minecraft-server` image stores all world data under `/data` inside the container. Mount a named volume or host directory to `/data` in your Ansible task. Your S3 restore step must populate that path before the server starts, or the server will generate a fresh world on every rebuild.
 - **What must survive `terraform destroy`**: Keep the S3 backup bucket and the ECR repository outside the stack you destroy. By default, the destroy fails on a bucket or repository that is not empty; if you force it, you lose the backup and the image.
 - **Restore and idempotency**: Restore from S3 only when `/data` has no world. A playbook that restores on every run overwrites the live world with an older copy and reports a change each time.
+- **Lint commands**: Run these on your machine first, then in the GitHub Actions job. The [Continuous Integration Pipeline activity](/activities/continuous-integration-pipeline/) shows how to build a lint job.
+  ```bash title="Lint Your Repository"
+  terraform fmt -check -recursive    # or: tofu fmt -check -recursive
+  tflint --recursive
+  ansible-lint
+  actionlint
+  shellcheck scripts/*.sh
+  ```
+  Without `-recursive`, `terraform fmt` skips subfolders. Run it without `-check` to fix the formatting. `ansible-lint` already runs `yamllint` on your playbooks.
 - **AWS Academy credentials in GitHub Actions**: Academy credentials include `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN`. All three must be stored as GitHub Actions secrets and all three must be passed to `aws-actions/configure-aws-credentials`. These credentials are temporary and should be refreshed each time your Learner Lab session restarts or ends.
 
 You can use any Minecraft server software you like. You can choose the Linux distribution you prefer.
 
 ## What You'll Submit
 
-1. **PDF** that another operator could use to rebuild and change your deployment. It must contain every PDF item in the rubric, including your code files, your [Service Ownership](/assignments/introduction/#service-ownership) section, revised from Ops 2 with a "what changed and why" note, and an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)). You may keep the Service Ownership section in your repository's `README.md` and include that file in the PDF.
+1. **PDF** that another operator could use to rebuild and change your deployment. It must contain every PDF item in the rubric, including your code files and an AI use note, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
 2. **Narrated screen recording (max 3 minutes)**. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
     1. **Rebuild:** start with your server running. Create a marker file in the world data and back up the world to S3. Run `terraform destroy`, then `terraform apply`, and show the new resources with `LabInstanceProfile` attached to the instance.
     2. **Configuration and restore:** run the Ansible playbook, then `nmap -sV -Pn -p T:25565 <public-endpoint>` from your machine until it shows your MOTD, which must include your name or student ID. Show that the marker file is back and which image the container runs.

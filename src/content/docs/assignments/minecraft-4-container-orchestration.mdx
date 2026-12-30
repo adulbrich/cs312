@@ -24,7 +24,7 @@ prereq_assignment: minecraft-3-infrastructure-automation
 prereq_lectures: container-orchestration, network-services-and-application-delivery, incident-response-and-postmortems
 prereq_labs: first-container-orchestration-deployment, cluster-operations
 new_scope: migration of the existing Minecraft service from the student's container runtime setup to Kubernetes with declarative operations and controlled recovery
-persistent_requirements: AWS Academy only; reuse the pinned ECR artifact chain; S3 backup and restoreability; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section; lint and format checks pass
+persistent_requirements: AWS Academy only; reuse the pinned ECR artifact chain; S3 backup and restoreability; cost controls documented; minimize public exposure; AI use note in the PDF; lint and format checks pass
 story_beat: leadership mandates a Kubernetes migration for the already-running Minecraft service
 */}
 
@@ -119,6 +119,13 @@ k3s is a lightweight Kubernetes distribution designed for single-node operation,
 - The default k3s storage class (`local-path`) provisions volumes on the node's local disk. This is sufficient for this assignment; document the tradeoff relative to a cloud-managed persistent volume.
 - For public exposure in this assignment, prefer a `LoadBalancer` Service on port 25565. On single-node k3s, ServiceLB (`klipper-lb`) binds the service port directly on the host when that port is available.
 - Ingress is primarily for HTTP and HTTPS routing. Minecraft does not need it for the primary exposure path in this assignment.
+- Add the line that matches how you deploy to your lint job:
+  ```bash title="Lint Your Kubernetes Code"
+  kubeconform -strict -summary k8s/                                         # manifests
+  helm lint ./chart                                                         # your own chart
+  helm template RELEASE CHART -f values.yaml | kubeconform -strict -summary # someone else's chart
+  ```
+  `kubeconform` fails on custom resources it has no schema for. Add `-ignore-missing-schemas` to skip them.
 
 You may use any Minecraft server software you like. The key is that your documentation is clear and reproducible for another operator.
 
@@ -132,8 +139,6 @@ You may use any Minecraft server software you like. The key is that your documen
    - a repository link and file map for the submitted automation and configuration,
    - a link to and a screenshot of the passing lint run,
    - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
-
-   Your repository's README must have a [Service Ownership](/assignments/introduction/#service-ownership) section, revised from Ops 3, with a "what changed and why" note.
 2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
    1. Show the k3s node ready and the Minecraft pod running (`kubectl get nodes`, `kubectl get pods`). Use `kubectl describe pod` to show the pinned ECR image tag, the probes, and the resource requests and limits. Run an external port scan, e.g. `nmap -sV -Pn -p T:25565 <public-endpoint>`, showing the port open with your custom MOTD. Show the Security Group rules.
    2. `kubectl delete pod <minecraft-pod>` followed by `kubectl get pods` showing the replacement pod come up, then evidence that the replacement pod mounts the same PVC and that the world directory still contains your data. If you need a concrete verification pattern, adapt the persistence-check approach from [Ops 2, section B](/assignments/minecraft-2-containerized-server/#b-state-boundary-and-persistence). Show a world backup in S3 that your documented trigger or schedule created.

@@ -162,7 +162,7 @@ prereq_assignment: none
 prereq_lectures: linux-server-planning-and-configuration, networking-fundamentals
 prereq_labs: lab-setup, manual-web-server-deployment
 new_scope: manual operation of a persistent Linux service on EC2
-persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure; AI use note in the PDF; Service Ownership section
+persistent_requirements: AWS Academy only; cost controls documented; minimize public exposure; AI use note in the PDF
 story_beat: CEO mandates a company Minecraft server with zero budget and one assigned engineer
 */}
 ```
@@ -284,9 +284,8 @@ End the Hints section with a sentence affirming student autonomy on implementati
 
 1. **[Document type] (PDF)** [operator-facing standard]. Include:
    - [each required documentation section],
-   - [the submitted files: code blocks in Ops 1 to 3, a repository link and file map in Ops 4 and 5],
+   - [the submitted files from Ops 2: code blocks in Ops 2 and 3, a repository link and file map in Ops 4 and 5],
    - [from Ops 2: lint evidence],
-   - a [Service Ownership](/assignments/introduction/#service-ownership) section [from Ops 2: revised from the previous assignment, with a "what changed and why" note; in Ops 3: a `README.md` included in the PDF counts; in Ops 4 and 5: in the repository's README instead of the PDF],
    - an **AI use note**, whether or not you used AI (see the [AI Policy](/practicalities/ai-policy/)).
 2. **Narrated screen recording (max 3 minutes)**. Your server MOTD must include your name or student ID. **Submit timestamps alongside the video** (e.g., "Checkpoint 1: 0:00, Checkpoint 2: 0:38, ..."):
    1. [Checkpoint 1 description]
@@ -299,7 +298,7 @@ Every assignment has exactly two deliverables: a PDF and a narrated screen recor
 
 **PDF:** Named by what it is ("Tutorial Runbook", "Architecture Documentation", "Incident Report and Postmortem"). Described with the operator-facing quality standard: "another operator with basic Linux knowledge could follow without asking you questions." Always requires the AI use note, worded as in the template. List every part that the Completeness rows check, and nothing they do not, so the list and the rubric match. Ops 1 to 3 have one rubric row per PDF item, so their pages point to the rubric instead of repeating the list.
 
-**Service Ownership:** The five questions live on the assignments introduction page. Link to them; do not repeat them. Rows and pages say the section is checked for presence, and never mention how the answers are discussed elsewhere in the course.
+**Ask before you grade:** Every rubric row grades something the Requirements or "What You'll Submit" sections name. "It must contain every PDF item in the rubric" does not count as asking. Do not add a requirement from an open issue that this change does not implement.
 
 **Video:** Always max 3 minutes. Always requires MOTD with name or student ID. Always requires timestamps submitted alongside the video (not embedded in the video). Always has exactly 4 timestamped checkpoints. Each checkpoint must be a specific observable action with a specific expected output; it cannot be vague. Students may cut or speed up waiting time, but must show every command and its result; the introduction page says so, so do not repeat it.
 
@@ -376,7 +375,7 @@ When a criterion has multiple sub-elements, name them explicitly in the descript
 One row per item and two ratings, full points or 0:
 
 - **Video:** eight rows, 10 points each. Title: `Video: [Item] (10)`. Ratings: `Yes`, "Clearly shown." and `No`, "Missing or unclear."
-- **PDF:** 20 points in total, checked for presence only, 2 points per row. In Ops 1, setup is worth 4 because it is the longest part. Title: `PDF: [Item] (N)`. Ratings: `Yes`, "Present." and `No`, "Missing or incomplete." The linter row also requires that every check passes. Graders see only the PDF and the video, so no row may depend on opening the student's repository.
+- **PDF:** 20 points in total, checked for presence only, 2 points per row, except the longest parts: setup (6) and operations (4) in Ops 1, and the code row (4) in Ops 2 and 3. Title: `PDF: [Item] (N)`. Ratings: `Yes`, "Present." and `No`, "Missing or incomplete." The linter row also requires that every check passes. Graders see only the PDF and the video, so no row may depend on opening the student's repository.
 
 A row that names two facts earns its points only when both are there. Two rows must not check the same thing: a service that answers after a reboot has also started by itself, so that is one row. Do not grade again what an earlier assignment already graded, unless this assignment produces it in a new way.
 
@@ -393,13 +392,12 @@ Four rows, one per checkpoint, 20 points each. Title: `Video: [What it proves] (
 
 ### Completeness Criteria (Ops 4 and 5)
 
-Five rows, 20 points in total, the same in both. Each checks that something is present or passes. None scores how well it is written.
+Four rows, 20 points in total, the same in both. Each checks that something is present or passes. None scores how well it is written.
 
 | Title                                      | Checks                                                      |
 | ------------------------------------------ | ----------------------------------------------------------- |
 | `Completeness: Documentation sections (6)` | Every section listed in "What You'll Submit" is in the PDF. |
-| `Completeness: Submitted files (4)`        | Repository link, file map and code.                         |
-| `Completeness: Service Ownership (4)`      | All five answers and the "what changed and why" note.       |
+| `Completeness: Submitted files (8)`        | Repository link, file map and code.                         |
 | `Completeness: Linting and formatting (4)` | A passing GitHub Actions run.                               |
 | `Completeness: AI use note (2)`            | The note is there. Two tiers: 2 or 0.                       |
 
