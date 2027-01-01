@@ -14,41 +14,51 @@ order: 1
 paired_lecture: hardware-fundamentals
 practices: CPU socket and chipset compatibility; memory type (DDR4/DDR5) and speed matching to QVL; form factor constraints (ATX, mATX, ITX); TDP calculation and PSU sizing; PCPartPicker compatibility checking and warning interpretation
 prereq_activities:
-output: a complete, compatible parts list in PCPartPicker for a chosen scenario (home lab server, developer workstation, or edge compute node)
+output: a complete, compatible parts list in PCPartPicker for a chosen scenario (AI agent host, developer workstation, or edge compute node)
 */}
 
 This activity puts into practice the concepts from the [Hardware Fundamentals](/lectures/hardware-fundamentals/) lecture. You will build a real parts list for a specific use case, making the same compatibility decisions a sysadmin makes when speccing a new machine. Along the way you will read manufacturer spec sheets, check a motherboard's CPU support list and memory QVL, and use PCPartPicker's compatibility checker to catch issues before a real purchase.
 
 ## What You Will Need
 
-- [PCPartPicker](https://pcpartpicker.com) (recommended; create a free account to save and share your build) or [Newegg PC Builder](https://www.newegg.com/tools/custom-pc-builder) (no account required)
+- [PCPartPicker](https://pcpartpicker.com) (recommended; no account required: the address at the top of your parts list is a link to your build) or [Newegg PC Builder](https://www.newegg.com/tools/custom-pc-builder) (no account required)
 - The Hardware Fundamentals lecture open as a reference
 
 ## Your Scenario
 
 Choose **one** of the following:
 
-**A. Home Lab Server:** A student wants a small server to run 4-6 virtual machines at home for practicing system administration. Budget: $600. Needs to be quiet enough for a bedroom. No discrete GPU required.
+**A. AI Agent Host:** A developer wants a small, always-on machine that runs 4-6 AI coding agents, each isolated in its own container or virtual machine. The models run behind a hosted API, so the machine itself does no model inference. Budget: $700. Needs to be quiet enough for a bedroom. No discrete GPU.
 
-**B. Developer Workstation:** A software engineer needs a desktop for compiling code, running Docker containers, and occasional light gaming. Budget: $1,200. Needs a discrete GPU.
+**B. Developer Workstation:** A software engineer needs a desktop for compiling code, running Docker containers, and occasional light gaming. Budget: $1,400. Needs a discrete GPU.
 
 **C. Edge Compute Node:** A company wants a small-form-factor machine to run in a remote office. It must tolerate variable conditions, have no moving parts in storage, and run 24/7. Budget: $800.
+
+Your budget covers the parts in your list: CPU, cooler, motherboard, RAM, storage, GPU, power supply, and case. Leave out tax, the operating system, and peripherals. Count prices before rebates and promo codes (PCPartPicker's **Base Total**, when it shows one), and choose parts that are in stock.
 
 Open PCPartPicker (or Newegg PC Builder) and start a new build. Keep it in a browser tab and add parts to it as you work through the steps below.
 
 ## Building Your Parts List
 
+Work through the parts in order, because each choice narrows the next one. Read the note on memory prices before you pick a CPU.
+
+<Aside type="caution" title="Price your RAM before you pick a platform">
+As of January 2027, RAM is unusually expensive, and a 32 GB DDR5 kit can cost more than twice as much as a DDR4 one. The CPU and motherboard decide which generation you can use. A DDR4 platform (AMD AM4, or an Intel LGA1700 board whose specifications list DDR4) is a legitimate choice on a budget.
+</Aside>
+
 <Steps>
 
 1. **CPU**
 
-   The processor locks in your platform: socket, memory generation, and chipset options all follow from this choice. On PCPartPicker, browse **CPUs** filtered to your budget. You can also browse by socket on [AMD's product page](https://www.amd.com/en/processors/ryzen) or use Intel's [ARK database](https://ark.intel.com) to search by socket and find compatible motherboards.
+   The processor sets your platform: the socket and chipset options follow from this choice. It also limits the memory generation, although some platforms (Intel LGA1700) accept DDR4 or DDR5, and there the motherboard decides. On PCPartPicker, browse **CPUs** filtered to your budget. You can also read specifications on [AMD's product page](https://www.amd.com/en/products/processors/desktops/ryzen.html) or in Intel's [ARK database](https://ark.intel.com), which lists the chipsets compatible with each processor.
 
-   **Scenario A:** Prioritize core count over clock speed. Each virtual machine claims a vCPU, so a 6- or 8-core processor keeps multiple VMs running without contention. A mid-range AMD Ryzen 5 or Intel Core i5 in the $150-200 range is a reasonable target.
+   **Scenario A:** Prioritize core count over clock speed. Agents build and test code in parallel, so a processor with 6 or more cores keeps them from waiting on each other. A mid-range AMD Ryzen 5 or Intel Core i5 in the $130-200 range is a reasonable target.
 
    **Scenario B:** Balance single-thread and multi-thread performance. Compilation is multi-threaded; interactive tasks (IDE, browser) depend on single-thread speed. A Ryzen 7 or Core i7 with 8 or more cores addresses both.
 
    **Scenario C:** Prioritize low TDP and platform stability. An Intel Core i3 or AMD Ryzen 5 in a compact, efficient configuration keeps heat and power draw manageable for an unattended machine.
+
+   Scenarios A and C have no discrete GPU, so your CPU needs integrated graphics to drive a display. Check the **Integrated Graphics** field. Intel and AMD models with an F in the suffix (F, KF, KF Plus) have none, and neither do AM4 Ryzen processors without a G in the suffix. Do not rely on PCPartPicker to warn you.
 
    <ActivityQuestion>
    Why does picking your CPU first constrain your motherboard choices? Name the specific characteristic that links the two.
@@ -56,15 +66,15 @@ Open PCPartPicker (or Newegg PC Builder) and start a new build. Keep it in a bro
 
 2. **Motherboard**
 
-   Matching socket names is necessary but not sufficient. A CPU released after the board was manufactured may require a BIOS update before it will POST, and you may not be able to perform that update without a compatible older CPU already in hand. Find your board's **CPU Support List** on the manufacturer's website ([ASUS](https://www.asus.com), [MSI](https://www.msi.com), [Gigabyte](https://www.gigabyte.com), and [ASRock](https://www.asrock.com) all publish these) and confirm your CPU is listed. If it requires a BIOS update, check whether the board ships with a BIOS version that already includes it.
+   Matching socket names is necessary but not sufficient. A CPU released after the board was manufactured may require a BIOS update before it will POST. Many boards can update the BIOS with no CPU installed (ASUS calls this USB BIOS FlashBack, MSI Flash BIOS Button, Gigabyte Q-Flash Plus, and ASRock BIOS Flashback). Without that feature, you may need a compatible older CPU to perform the update. Find your board's **CPU Support List** on the manufacturer's website ([ASUS](https://www.asus.com), [MSI](https://www.msi.com), [Gigabyte](https://www.gigabyte.com), and [ASRock](https://www.asrock.com) all publish these) and confirm your CPU is listed. If it requires a BIOS update, check whether the board ships with a BIOS version that already includes it.
 
    Also locate the board's **Memory QVL** (Qualified Vendor List) on the same page. You will need it in the next step.
 
-   **Scenario A:** A B-series chipset (AMD B650 or Intel B760) provides the right features at a lower cost than the enthusiast X- or Z-series boards. Confirm the board has at least two DIMM slots and one M.2 slot.
+   **Scenario A:** A B-series chipset (AMD B550 or B650, Intel B760) provides the right features at a lower cost than the enthusiast X- or Z-series boards. Confirm the board has at least two DIMM slots and one M.2 slot.
 
-   **Scenario B:** A B-series board is again sufficient unless you need overclocking, in which case AMD X670 or Intel Z790 unlocks that option.
+   **Scenario B:** A B-series board is again sufficient. AMD B550, B650, and B850 boards allow CPU overclocking; on Intel, CPU overclocking requires a Z-series board such as Z790.
 
-   **Scenario C:** Check the form factor carefully. Mini-ITX boards fit the smallest cases but typically provide only two DIMM slots and one M.2 slot. If the machine will live in a rack, note whether the board supports IPMI or out-of-band management.
+   **Scenario C:** Budget Mini-ITX boards use chipsets such as Intel H610 or AMD A520 and A620. Check the form factor carefully. Mini-ITX boards fit the smallest cases but typically provide only two DIMM slots, and budget models often have a single M.2 slot. If the machine will live in a rack, note whether the board supports IPMI or out-of-band management.
 
    <ActivityQuestion>
    Open your chosen motherboard's CPU support list on the manufacturer's website. Is your CPU listed? If it requires a BIOS update, which version introduced support for it?
@@ -76,11 +86,11 @@ Open PCPartPicker (or Newegg PC Builder) and start a new build. Keep it in a bro
 
    Find your board's Memory QVL and check whether the kit you are considering is listed. A QVL-listed kit eliminates one variable at first boot.
 
-   **Scenario A:** Capacity matters more than speed. 32 GB lets you run 4-6 modest VMs without swapping to disk. Buy two sticks rather than one: dual-channel mode doubles the memory bandwidth available to the CPU.
+   **Scenario A:** Capacity matters more than speed. The models run elsewhere, but each agent's workflow (test suites, dev servers, containers) still uses memory. 16 GB holds 4-6 agents with light workloads; choose 32 GB, budget permitting, if each agent gets a full virtual machine or runs heavy workloads. Buy two sticks rather than one: dual-channel mode doubles the memory bandwidth available to the CPU.
 
-   **Scenario B:** 32 GB is a comfortable baseline; 64 GB is worth considering if you regularly run large Docker builds or multiple VMs simultaneously.
+   **Scenario B:** 32 GB is a comfortable baseline. 64 GB helps with large Docker builds or several VMs at once, but at current prices it is unlikely to fit this budget.
 
-   **Scenario C:** 16-32 GB is sufficient for most edge workloads. If your board supports ECC (Error-Correcting Code) memory, it is worth using: ECC silently detects and corrects single-bit memory errors, which matters on a machine running unattended for extended periods.
+   **Scenario C:** 16-32 GB is sufficient for most edge workloads. ECC (Error-Correcting Code) memory detects and corrects single-bit errors, which matters on a machine running unattended for extended periods. Check whether your CPU and board support it. If they do not, or the modules do not fit the budget, note that as a trade-off of your build.
 
    <ActivityQuestion>
    Is your RAM kit on the motherboard's QVL? How did you check? What would you do if your exact kit was not listed but a similar kit from the same manufacturer was?
@@ -90,7 +100,7 @@ Open PCPartPicker (or Newegg PC Builder) and start a new build. Keep it in a bro
 
    For the OS and applications, an NVMe SSD connected over PCIe offers significantly lower latency than a SATA SSD and is the right default for any new build today. Before picking a drive, check your motherboard's manual for the M.2 slot specifications: not all M.2 slots run at PCIe speeds, and many boards share lanes between M.2 slots and SATA ports: enabling a second M.2 slot may disable one or more SATA connectors. Gigabyte, ASUS, MSI, and ASRock all document this in the lane-sharing table in their manuals.
 
-   **Scenario A:** A single 500 GB or 1 TB NVMe SSD for the OS and VM images. A secondary 2.5" SATA SSD for bulk VM storage is optional if your case has drive bays.
+   **Scenario A:** A single 500 GB or 1 TB NVMe SSD for the OS, container or VM images, and the repositories the agents work in.
 
    **Scenario B:** A 1 TB NVMe SSD for the OS, plus a second drive for project files and container images if the budget allows.
 
@@ -102,37 +112,41 @@ Open PCPartPicker (or Newegg PC Builder) and start a new build. Keep it in a bro
 
 5. **Power Supply**
 
-   Add the TDP of your CPU and GPU (if any), then add roughly 50-75 W for the rest of the system (motherboard, storage, fans). Multiply by 1.4 to leave headroom and keep the PSU in its efficient operating range. Newegg and PCPartPicker both let you filter by wattage and efficiency rating. [Seasonic](https://seasonic.com), [Corsair](https://www.corsair.com), and [be quiet!](https://www.bequiet.com) publish detailed spec sheets for their units, including connector listings.
+   Add the power draw of your CPU and GPU (if any). For an Intel processor, use Maximum Turbo Power rather than Processor Base Power: a Core i5-14400 is rated 65 W base and 148 W turbo. For an AMD Ryzen processor, use its package power (PPT), about 1.35 times TDP: 88 W for a 65 W part. For a GPU, use its rated power draw. Then add roughly 50-75 W for the rest of the system (motherboard, storage, fans). Multiply by 1.4 to leave headroom and keep the PSU in its efficient operating range. Your result may be lower than the smallest unit you can find; buy the smallest quality unit that covers it. Newegg and PCPartPicker both let you filter by wattage and efficiency rating. [Seasonic](https://seasonic.com), [Corsair](https://www.corsair.com), and [be quiet!](https://www.bequiet.com) publish detailed spec sheets for their units, including connector listings.
 
-   Look for at least 80 Plus Bronze. For an always-on machine (Scenarios A and C), 80 Plus Gold or better pays for itself in lower electricity costs over two or three years.
+   Look for at least 80 Plus Bronze. For an always-on machine (Scenarios A and C), 80 Plus Gold or better wastes less power. At these loads it saves only a few dollars a year, so choose it when the price premium is small.
 
    Confirm the unit has every connector your build requires: the 24-pin ATX main connector, the 8-pin (or 4+4-pin) EPS CPU connector, PCIe power connectors for the GPU if applicable, and SATA power for any 2.5" drives.
 
    <ActivityQuestion>
-   What is the TDP of your CPU? Where did you find that number: the manufacturer's product page, ARK, or somewhere else? If your build includes a GPU, what is its rated power draw? What total wattage did you calculate, and what did you choose for your PSU?
+   What is the TDP of your CPU (for Intel, its base and maximum turbo power; for AMD, its PPT)? Where did you find that: the manufacturer's product page, ARK, or somewhere else? If your build includes a GPU, what is its rated power draw? What total wattage did you calculate, and what did you choose for your PSU?
    </ActivityQuestion>
 
-6. **Case**
+6. **CPU Cooler**
+
+   Some processors include a cooler and others do not, including listings marked OEM or Tray. PCPartPicker shows **Included CPU Cooler** in the notes below your list, or warns you that the CPU has none. If yours has none, add a cooler now.
+
+7. **Case**
 
    The case enforces the remaining mechanical constraints: motherboard form factor, maximum GPU length, maximum CPU cooler height, and radiator support. All of these are listed in the case specifications on Newegg or on the manufacturer's site. [Fractal Design](https://www.fractal-design.com), [be quiet!](https://www.bequiet.com), [NZXT](https://www.nzxt.com), and [Corsair](https://www.corsair.com) all publish detailed spec pages with exact clearances.
 
-   **Scenario A:** A mid-tower ATX or compact microATX case gives room for future storage expansion and good airflow without a large footprint.
+   **Scenario A:** A mid-tower ATX or compact microATX case gives good airflow, which keeps an always-on machine quiet.
 
    **Scenario B:** A full or mid-tower with good airflow, since a discrete GPU under sustained load generates significant heat. Check that the case is long enough for your GPU.
 
-   **Scenario C:** A Mini-ITX case or a 1U/2U rackmount enclosure if the machine will live in a rack. Confirm the maximum cooler height; compact cases often limit you to low-profile coolers.
+   **Scenario C:** A Mini-ITX case, or a 2U rackmount enclosure if the machine will live in a rack (PCPartPicker lists no 1U cases). Confirm the maximum cooler height; compact cases often limit you to low-profile coolers.
 
    <ActivityQuestion>
    Find the maximum CPU cooler height in your case's specifications. Does your chosen cooler (or the stock cooler that ships with your CPU) fit within that limit?
    </ActivityQuestion>
 
-7. **Connectivity and Management**
+8. **Connectivity and Management**
 
    Motherboard specifications list the rear I/O and onboard networking, but these details rarely surface in PCPartPicker's compatibility checks. Review the board's product page directly for what is actually present.
 
    **Ethernet speed:** Most consumer boards now ship with a 2.5 Gigabit NIC; some budget boards still include only 1 Gigabit. Check the motherboard's spec sheet under "LAN."
 
-   **Scenario A:** 2.5GbE is worthwhile if you access a NAS or move VM disk images between machines. Running VM storage over a 1GbE link is a common and easily avoided bottleneck.
+   **Scenario A:** Use wired Ethernet. Agents spend much of their time calling model APIs and downloading packages, so your internet connection is likely to be the limit before a 2.5GbE port is.
 
    **Scenario B:** 2.5GbE as a minimum. If the board includes Thunderbolt 4 (Intel) or USB4, it opens the door to external NVMe enclosures (3-4 GB/s), docks, and 10GbE adapters without adding a PCIe card. USB 3.2 Gen 2x2 (20 Gbps) is the next tier down and sufficient for most external drives. Note whether the rear I/O includes USB-C in addition to USB-A, as most current NVMe enclosures and docks use USB-C.
 
@@ -140,9 +154,9 @@ Open PCPartPicker (or Newegg PC Builder) and start a new build. Keep it in a bro
 
    **Out-of-band management:** Out-of-band management lets you remotely power on, reboot, and access a console even when the operating system is unresponsive or not yet installed. PCPartPicker does not flag whether a build supports this; it requires manual verification.
 
-   - **Intel vPro / AMT (Active Management Technology):** Requires a vPro-eligible CPU, a compatible chipset, and a supported NIC. All three must be present. Verify the CPU on Intel's [ARK database](https://ark.intel.com) by filtering for "Intel vPro Platform Eligible." An AMT-enabled machine can be controlled over the network at the firmware level, independently of the OS.
-   - **AMD PRO:** AMD's equivalent platform, offering remote management via AMD DASH (Desktop and mobile Architecture for System Hardware). Check the CPU's product page on [AMD's site](https://www.amd.com/en/processors/ryzen-pro) for the PRO designation.
-   - **IPMI / BMC:** Server-grade motherboards from vendors such as [Supermicro](https://www.supermicro.com) or the ASUS Pro WS line include an IPMI controller with a dedicated management port and full KVM-over-IP. This is the strongest option for Scenario A if you use server hardware, but it is not found on consumer boards.
+   - **Intel vPro / AMT (Active Management Technology):** Requires a vPro-eligible CPU, a compatible chipset (such as Q670 or W680), and a supported NIC. All three must be present. Verify the CPU on Intel's [ARK database](https://ark.intel.com): its specification page has an **Intel vPro Eligibility** field. An AMT-enabled machine can be controlled over the network at the firmware level, independently of the OS.
+   - **AMD PRO:** AMD's equivalent platform, offering remote management via AMD DASH (Desktop and mobile Architecture for System Hardware). Check the CPU's product page on [AMD's site](https://www.amd.com/en/products/processors/ryzen-for-professionals.html) for the PRO designation. Remote management also needs a network controller on the board that supports DASH.
+   - **IPMI / BMC:** Server-grade motherboards from vendors such as [Supermicro](https://www.supermicro.com), and some ASUS Pro WS boards, include an IPMI controller with a dedicated management port and full KVM-over-IP. This is the strongest option for an unattended machine (Scenarios A and C), but it is not found on consumer boards, and server hardware may not fit these budgets.
    - **Wake-on-LAN:** Supported by almost all consumer boards via a BIOS setting. A remote machine receives a "magic packet" over the network and powers on. The OS must be running before you can interact with it, so it is not true out-of-band management, but it costs nothing and covers the most common home lab use case.
 
    <ActivityQuestion>
@@ -153,6 +167,6 @@ Open PCPartPicker (or Newegg PC Builder) and start a new build. Keep it in a bro
 
 ## Compatibility Check
 
-On PCPartPicker, open the **Compatibility** tab at the top of your build. PCPartPicker flags common issues automatically: socket mismatches, RAM generation conflicts, form factor incompatibilities, and missing power connectors.
+On PCPartPicker, look at the **Compatibility** banner at the top of your parts list and select **details** to read the notes below it. PCPartPicker flags common issues automatically: socket mismatches, RAM generation conflicts, form factor incompatibilities, and missing power connectors.
 
-Review every warning it raises, but note that the checker does not catch everything. It will not know whether your CPU is on the board's support list, whether your RAM kit is on the QVL, whether enabling a second M.2 slot disables a SATA port you are counting on, or whether your build supports vPro. Those require the manual cross-checks you performed above.
+Review every warning it raises, but note that the checker does not catch everything. It may warn that a board needs a newer BIOS for your CPU, but that does not replace reading the support list. It will not know whether your RAM kit is on the QVL or whether your build supports vPro, and it may not catch a second M.2 slot disabling a SATA port you are counting on. Those require the manual cross-checks you performed above.
