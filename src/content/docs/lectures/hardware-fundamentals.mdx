@@ -56,7 +56,7 @@ Older motherboard designs (circa 2007 and earlier) split the chipset into two ch
 </Aside>
 
 <Aside type="note" title="System-on-Chip (SoC): When Everything Shares One Package">
-The integration trend taken to its logical conclusion produces a **System-on-Chip (SoC)**: a single package containing the CPU, GPU, memory controller, and often an AI accelerator, sometimes with memory mounted directly alongside. Apple's M-series chips are the most visible example: an M5 Pro combines CPU cores, GPU cores, a Neural Engine, and the RAM on one module, which is why the spec sheet lists "24 GB unified memory" rather than slots. AMD's **APUs** (Accelerated Processing Units, such as the Ryzen AI 300 series) and Intel's **Meteor Lake** and **Lunar Lake** chips follow the same direction, integrating capable GPU and NPU tiles alongside the CPU cores.
+The integration trend taken to its logical conclusion produces a **System-on-Chip (SoC)**: a single package containing the CPU, GPU, memory controller, and often an AI accelerator, sometimes with memory mounted directly alongside. Apple's M-series chips are the most visible example: an M5 Pro combines CPU cores, GPU cores, a Neural Engine, and the RAM on one module, which is why the spec sheet lists "24 GB unified memory" rather than slots. AMD's **APUs** (Accelerated Processing Units, such as the Ryzen AI 300 series) and Intel's **Core Ultra** laptop chips, starting with **Meteor Lake**, follow the same direction, integrating capable GPU and NPU tiles alongside the CPU cores.
 
 The efficiency advantage is real: because the CPU and GPU share the same physical memory, data does not need to be copied between separate memory pools before the GPU can operate on it. The trade-off depends on where the memory sits. Apple's chips and Intel's Lunar Lake mount it on the package, so you cannot upgrade it after purchase. Desktop APUs such as the Ryzen 8000G share memory too, but they use ordinary DIMMs that you can replace.
 </Aside>
@@ -168,7 +168,7 @@ import DDR5LImage from './hardware-components/ddr5l.png';
 
 Capacity planning follows workload: 16-32 GB for general use, 32-64 GB for heavy creative or virtualization tasks, and more for specialized servers.
 
-**Error-Correcting Code (ECC)** memory adds extra bits to detect and correct single-bit errors caused by cosmic rays or electrical noise. Most mainstream consumer desktops do not support ECC, though some AMD consumer platforms can use **unbuffered ECC** (also called **ECC UDIMM**, a standard desktop-style ECC module that connects directly to the memory controller without an extra register chip) if the CPU, motherboard, and firmware all support it. Workstation-class and server platforms are much more likely to support ECC officially, and servers often add support for **Registered DIMMs (RDIMMs)**, which place a register buffer between the memory controller and the DRAM chips so the system can drive more modules and larger capacities reliably. If you are speccing a machine that will run unattended for long periods or store data that must not be silently corrupted, confirm ECC support in the CPU and motherboard documentation before purchasing. The On-Premises Infrastructure and Data Center Architecture lecture covers ECC in more depth.
+**Error-Correcting Code (ECC)** memory adds extra bits to detect and correct single-bit errors caused by cosmic rays or electrical noise. Most mainstream consumer desktops do not support ECC, though some AMD consumer platforms can use **unbuffered ECC** (also called **ECC UDIMM**, a standard desktop-style ECC module that connects directly to the memory controller without an extra register chip) if the CPU, motherboard, and firmware all support it. Workstation-class and server platforms are much more likely to support ECC officially, and servers often add support for **Registered DIMMs (RDIMMs)**, which place a register buffer between the memory controller and the DRAM chips so the system can drive more modules and larger capacities reliably. If you are speccing a machine that will run unattended for long periods or store data that must not be silently corrupted, confirm ECC support in the CPU and motherboard documentation before purchasing. DDR5's built-in on-die ECC is not the same thing: it corrects errors inside each memory chip but does not protect data on its way to the CPU. The On-Premises Infrastructure and Data Center Architecture lecture covers ECC in more depth.
 
 **Unified Memory Architecture (UMA)** is found in designs such as Apple M-series and AMD APUs, where the CPU and GPU share a single physical memory pool rather than having separate pools. Because there is no separate VRAM, data does not need to be copied between memory pools before the GPU can process it, which reduces latency and improves efficiency for graphics and AI tasks. The trade-off is that GPU workloads consume memory that would otherwise be available to the CPU, and where memory is soldered or mounted on the package, total capacity is fixed at purchase.
 
@@ -241,10 +241,10 @@ The table below compares representative peak theoretical speeds of common interf
 | PCI Express slot | 512 Gb/s | PCIe 5.0 x16 slot, one direction raw |
 | USB4 / Thunderbolt | 80 Gb/s | USB4 v2 / Thunderbolt 5 peak mode |
 | HDMI | 96 Gb/s | HDMI 2.2 with an Ultra96 cable |
-| Ethernet | 800 Gb/s | 800GbE link |
+| Ethernet | 1.6 Tb/s | 1.6TbE link |
 | Wi-Fi | 46 Gb/s | Wi-Fi 7 theoretical maximum, top-end configuration |
 | Bluetooth | 3 Mb/s | Bluetooth Classic EDR class; BLE is lower |
-| Cellular | 1 Gb/s | LTE Advanced Pro class, theoretical peak |
+| Cellular | 3 Gb/s | LTE Advanced Pro class, theoretical peak |
 | DRAM | 768 Gb/s | DDR5-6000 dual-channel desktop memory, theoretical peak |
 
 When selecting or configuring interfaces, keep these in mind:
@@ -323,7 +323,7 @@ Ensure the PSU has sufficient headroom before adding a second accelerator, and k
 
 All the components you have selected only deliver sustained performance when electrical power is stable, heat is removed efficiently, and low-level firmware is configured sensibly. **ATX 3.x** power supplies are increasingly recommended for new builds with high-end GPUs because they are designed to tolerate larger transient loads cleanly. 
 
-A **power supply unit (PSU)** converts wall AC into regulated DC rails and exposes the 24-pin ATX connector for the board, one or two 8-pin EPS connectors for CPU power, and PCIe leads for GPUs. 
+A **power supply unit (PSU)** converts wall AC into regulated DC rails and exposes the 24-pin ATX connector for the board, one or two 8-pin EPS connectors for CPU power, and PCIe leads for GPUs (on ATX 3.1 units, often the 16-pin 12V-2x6 connector). 
 
 The **ATX connector** is the standard 24-pin plug that powers the motherboard; **EPS** is a similar standard for CPU power. Choose wattage by adding the realistic maximum draw for CPU and GPU, then adding about 30-40% headroom to keep the PSU in an efficient, quiet range; favor reputable models with robust protections and an 80 Plus rating. Modular PSUs make upgrades and repairs easier, reducing e-waste.
 
@@ -381,7 +381,7 @@ Knowing how to diagnose and repair hardware is a core sysadmin skill. Before ord
 
 - **macOS**: Run [Apple Diagnostics](https://support.apple.com/en-us/102550) at startup; review logs in the Console app.
 - **Windows**: Use Performance Monitor, Windows Memory Diagnostic, and `chkdsk` for disk checks.
-- **Linux**: Review `dmesg`, kernel logs in `/var/log`, and the Red Hat [hardware troubleshooting guide](https://www.redhat.com/en/blog/troubleshooting-hardware-problems-linux).
+- **Linux**: Review `dmesg`, kernel messages from the journal (`journalctl -k`), and the Red Hat [hardware troubleshooting guide](https://www.redhat.com/en/blog/troubleshooting-hardware-problems-linux).
 
 **Diagnostic tools**
 
@@ -408,7 +408,7 @@ Building a computer is a process where careful planning and methodical steps pay
 
 2. **Install in the Case**
 
-      Mount the motherboard on the correct standoffs, install the I/O shield if needed, and route the main power cables (24-pin ATX, 8-pin EPS for CPU). Connect front-panel connectors (power switch, reset, LEDs) as shown in the manual. Install storage drives and any additional cards.
+      Fit the I/O shield into the case first if the board needs a separate one, then mount the motherboard on the correct standoffs and route the main power cables (24-pin ATX, 8-pin EPS for CPU). Connect front-panel connectors (power switch, reset, LEDs) as shown in the manual. Install storage drives and any additional cards.
 
 3. **Cable Management and Final Checks**
 
@@ -432,7 +432,7 @@ Misplaced standoffs can short traces on the underside of the motherboard; instal
 
 The lecture traces a path from the platform decision outward through every other constraint. Choosing a CPU and motherboard locks in the socket, the memory generation, and the primary PCIe lanes; every later choice must fit inside that envelope. The case and form factor then enforce the physical limits: cooler height, GPU length, radiator mounting, and cable routing all become first-class variables that interact with thermals. Memory must be installed in the right slots for dual-channel operation, and its rated speed is only realized after enabling XMP or EXPO in UEFI. Storage planning requires reading the board manual carefully because NVMe slots share lanes with PCIe or SATA connectors in ways that are not visible from the slot count alone. The PSU must cover realistic peak draw with headroom, and the firmware must be configured deliberately rather than left at factory defaults.
 
-To see how these layers interact in practice, consider spec-ing a machine for virtualization workloads. You start by confirming that the CPU supports hardware virtualization extensions (VT-x or AMD-V) and that the board supports ECC memory, both verified in the CPU and motherboard documentation before purchase. You select a case and cooler combination that can sustain continuous load without thermal throttling, noting the cooler height limit against your memory sticks. You populate ECC UDIMMs in the dual-channel slots the manual specifies, then enable EXPO after a clean first boot. You verify that the M.2 slot you need for the OS drive does not disable a SATA port you depend on for secondary storage. Before installing any software, you run a memory test, check temperatures under synthetic CPU load, and take a SMART baseline on every drive. Only after all of that do you enable the virtualization extensions in UEFI and install a hypervisor.
+To see how these layers interact in practice, consider spec-ing a machine for virtualization workloads. You start by confirming that the CPU supports hardware virtualization extensions (VT-x or AMD-V) and that the board supports ECC memory, both verified in the CPU and motherboard documentation before purchase. You select a case and cooler combination that can sustain continuous load without thermal throttling, noting the cooler height limit against your memory sticks. You populate ECC UDIMMs in the dual-channel slots the manual specifies, then enable EXPO after a clean first boot if the kit has a profile. You verify that the M.2 slot you need for the OS drive does not disable a SATA port you depend on for secondary storage. Before installing any software, you run a memory test, check temperatures under synthetic CPU load, and take a SMART baseline on every drive. Only after all of that do you enable the virtualization extensions in UEFI and install a hypervisor.
 
 That preparation is the difference between a server that runs reliably for years and one that fails silently at an inconvenient hour. A premium memory kit left at default speeds looks like a capacity problem but is a configuration problem. A PSU running near its rated maximum heats the case and shortens component life. An M.2 slot sharing lanes with the GPU shows up as a storage bottleneck only under mixed workloads. Knowing the hardware layer well enough to catch these issues before they become incidents is what makes the difference between reactive and preventive administration. The next lecture on virtualization picks up exactly where this one leaves off: with a stable physical platform and hardware virtualization extensions enabled in UEFI, you will see how a hypervisor divides that single machine into multiple isolated guests.
 
