@@ -25,8 +25,8 @@ A server randomly reboots under load: is it the PSU, faulty RAM, or a thermal is
 
 Modern computers are built from a small set of well-defined parts that must match one another in socket, speed, and power budget. In this lecture you will learn how the motherboard, CPU, memory, storage, graphics card, power supply, and cooling fit together and what "compatibility" really means in practice. We will favor plain language first, then introduce the necessary terms (socket, chipset, PCIe lanes, TDP) with short glosses. By the end you should be able to read a spec sheet, choose parts that make sense for a given goal (a quiet student workstation, a home lab server, a cost-optimized cloud instance), and assemble a system that boots on the first try. Building on this foundation, later lectures on networking and operating systems assume you can reliably bring bare metal to life.
 
-<Aside type="note" title="2025 Hardware Trends and Future-Proofing">
-As of 2025, the job market expects familiarity with the latest standards: DDR5 memory, PCI Express (PCIe) 5.0 for graphics and storage, Gen5 NVMe SSDs, and newer ATX 3.x power supplies (PSUs) that better handle modern GPU power excursions. When planning a build, look for these features when they match your workload and budget; they improve current performance and can extend upgrade life. Always leave budget for a quality PSU and cooling; these are critical for reliability and upgradability. Sustainability is also a growing concern: favor modular, repairable designs and consider e-waste when replacing parts.
+<Aside type="note" title="Hardware Trends and Future-Proofing">
+As of early 2027, the job market expects familiarity with the latest standards: DDR5 memory, PCI Express (PCIe) 5.0 for graphics and storage, Gen5 NVMe SSDs, and newer ATX 3.x power supplies (PSUs) that better handle modern GPU power excursions. When planning a build, look for these features when they match your workload and budget; they improve current performance and can extend upgrade life. Always leave budget for a quality PSU and cooling; these are critical for reliability and upgradability. Sustainability is also a growing concern: favor modular, repairable designs and consider e-waste when replacing parts.
 </Aside>
 
 ## The Motherboard-CPU Platform
@@ -37,9 +37,9 @@ import MBRAMCPUImage from '/src/content/docs/lectures/hardware-components/mother
 
 <FigureWithCaption src={MBRAMCPUImage} alt="Motherboard Overview (GIGABYTE B850M DS3H Motherboard)" imageHeight="h-96"/>
 
-[**ATX**](https://en.wikipedia.org/wiki/ATX) is the most common motherboard size (form factor) for desktops, measuring about 12 x 9.6 inches. It matters because it determines how many slots and ports you get, and what cases will fit. Smaller sizes like microATX (mATX) and Mini-ITX offer fewer slots but fit in smaller cases. In 2025, many new boards support PCIe 5.0 for GPUs and at least one NVMe slot, with higher-end models more likely to offer a Gen5 NVMe slot for ultra-fast storage. ATX 3.x PSUs are increasingly recommended for high-wattage GPUs because they are designed for the large transient power spikes modern cards can demand.
+[**ATX**](https://en.wikipedia.org/wiki/ATX) is the most common motherboard size (form factor) for desktops, measuring about 12 x 9.6 inches. It matters because it determines how many slots and ports you get, and what cases will fit. Smaller sizes like microATX (mATX) and Mini-ITX offer fewer slots but fit in smaller cases. Many current boards support PCIe 5.0 for GPUs and at least one NVMe slot, with higher-end models more likely to offer a Gen5 NVMe slot for ultra-fast storage. ATX 3.x PSUs are increasingly recommended for high-wattage GPUs because they are designed for the large transient power spikes modern cards can demand.
 
-For storage, motherboards provide connectors like [**SATA**](https://en.wikipedia.org/wiki/SATA) (Serial ATA), a cable-based interface for hard drives and older SSDs, and [**M.2**](https://en.wikipedia.org/wiki/M.2) slots for modern, stick-shaped drives. Some M.2 slots support [**NVMe**](https://en.wikipedia.org/wiki/NVM_Express) (Non-Volatile Memory Express), a protocol that lets SSDs talk directly to the CPU over [**PCI Express (PCIe)**](https://en.wikipedia.org/wiki/PCI_Express) lanes for much higher speeds than SATA. In 2025, PCIe 5.0 and Gen5 NVMe SSDs are increasingly common in higher-end consumer systems, offering up to about 14 GB/s sequential reads on PCIe 5.0 x4 drives, but they also require careful attention to cooling and lane allocation. PCIe is the main expansion bus for add-in cards like graphics cards (graphics processing units, or GPUs) and high-speed storage.
+For storage, motherboards provide connectors like [**SATA**](https://en.wikipedia.org/wiki/SATA) (Serial ATA), a cable-based interface for hard drives and older SSDs, and [**M.2**](https://en.wikipedia.org/wiki/M.2) slots for modern, stick-shaped drives. Some M.2 slots support [**NVMe**](https://en.wikipedia.org/wiki/NVM_Express) (Non-Volatile Memory Express), a protocol that lets SSDs talk directly to the CPU over [**PCI Express (PCIe)**](https://en.wikipedia.org/wiki/PCI_Express) lanes for much higher speeds than SATA. PCIe 5.0 and Gen5 NVMe SSDs are increasingly common in higher-end consumer systems, offering up to about 14 GB/s sequential reads on PCIe 5.0 x4 drives, but they also require careful attention to cooling and lane allocation. PCIe is the main expansion bus for add-in cards like graphics cards (graphics processing units, or GPUs) and high-speed storage.
 
 import MBPCIESATAImage from './hardware-components/motherboard-pcie-sata.png';
 
@@ -56,9 +56,9 @@ Older motherboard designs (circa 2007 and earlier) split the chipset into two ch
 </Aside>
 
 <Aside type="note" title="System-on-Chip (SoC): When Everything Shares One Package">
-The integration trend taken to its logical conclusion produces a **System-on-Chip (SoC)**: a single package containing the CPU, GPU, memory controller, and often an AI accelerator, with memory mounted directly alongside. Apple's M-series (M1 through M4) are the most visible example: an M4 Pro combines CPU cores, GPU cores, a Neural Engine, and the RAM on one module, which is why the spec sheet lists "24 GB unified memory" rather than slots. AMD's **APUs** (Accelerated Processing Units, such as the Ryzen AI 300 series) and Intel's **Meteor Lake** and **Lunar Lake** chips follow the same direction, integrating capable GPU and NPU tiles alongside the CPU cores.
+The integration trend taken to its logical conclusion produces a **System-on-Chip (SoC)**: a single package containing the CPU, GPU, memory controller, and often an AI accelerator, sometimes with memory mounted directly alongside. Apple's M-series chips are the most visible example: an M5 Pro combines CPU cores, GPU cores, a Neural Engine, and the RAM on one module, which is why the spec sheet lists "24 GB unified memory" rather than slots. AMD's **APUs** (Accelerated Processing Units, such as the Ryzen AI 300 series) and Intel's **Core Ultra** laptop chips, starting with **Meteor Lake**, follow the same direction, integrating capable GPU and NPU tiles alongside the CPU cores.
 
-The efficiency advantage is real: because the CPU and GPU share the same physical memory, data does not need to be copied between separate memory pools before the GPU can operate on it. The trade-off is that memory is soldered at manufacture and cannot be upgraded after purchase.
+The efficiency advantage is real: because the CPU and GPU share the same physical memory, data does not need to be copied between separate memory pools before the GPU can operate on it. The trade-off depends on where the memory sits. Apple's chips and Intel's Lunar Lake mount it on the package, so you cannot upgrade it after purchase. Desktop APUs such as the Ryzen 8000G share memory too, but they use ordinary DIMMs that you can replace.
 </Aside>
 
 When selecting a platform, verify these before purchasing:
@@ -73,11 +73,11 @@ The memory QVL is a list published by the motherboard (MB) manufacturer that sho
 </Aside>
 
 <Aside type="tip" icon="star" title="Example: Planning a Compatible Platform">
-Suppose you want fast single- and multi-threaded performance, a quiet system at idle, one graphics card, and two NVMe drives. Start by picking a recent AMD Ryzen 7 (AM5 socket) or Intel Core i7 (LGA1700 socket). For an AM5 build, a B650 motherboard (MB) gives you PCIe Gen 4 NVMe support and plenty of USB ports without the extra cost of X670. Check that the MB has two M.2 slots, both wired for x4 PCIe lanes, and read the manual to see if using both disables any SATA ports you need. Make sure your case supports ATX if you want more expansion slots, or choose micro-ATX (mATX) for a smaller footprint. Always confirm the MB's CPU support list and memory QVL before buying to avoid compatibility surprises.
+Suppose you want fast single- and multi-threaded performance, a quiet system at idle, one graphics card, and two NVMe drives. Start by picking a recent AMD Ryzen 7 (AM5 socket) or Intel Core Ultra 7 (LGA1851 socket). For an AM5 build, a B650 motherboard (MB) gives you PCIe Gen 4 NVMe support and plenty of USB ports without the extra cost of X670. Check that the MB has two M.2 slots, both wired for x4 PCIe lanes, and read the manual to see if using both disables any SATA ports you need. Make sure your case supports ATX if you want more expansion slots, or choose micro-ATX (mATX) for a smaller footprint. Always confirm the MB's CPU support list and memory QVL before buying to avoid compatibility surprises.
 </Aside>
 
 <Aside type="caution" title="Check BIOS Support Before Buying">
-Some CPUs require a BIOS update that can only be applied with an older, already-supported CPU. Check the board's CPU support list and confirm whether a BIOS flash is needed before purchasing.
+A CPU newer than the board may need a BIOS update before the system will POST. Many boards can apply that update with no CPU installed (ASUS calls this USB BIOS FlashBack, MSI Flash BIOS Button, Gigabyte Q-Flash Plus, and ASRock BIOS Flashback); without the feature you need an older, already-supported CPU. Check the board's CPU support list and confirm whether a BIOS flash is needed before purchasing.
 </Aside>
 
 ## Cases, Form Factors, and Physical Constraints
@@ -91,10 +91,10 @@ import CaseImage from './hardware-components/case.png';
 
 **ATX** is not just a motherboard size: it is a **standard** that enforces the placement and dimensions of mounting holes, rear I/O shield cutouts, expansion slot alignment, and power connectors. This ensures that any ATX-compliant motherboard will fit in any ATX-compliant case, and that power supplies, expansion cards, and other components will line up correctly. ATX also defines the standard 24-pin power connector, rear I/O layout, and slot spacing, making it possible to mix and match parts from different vendors with confidence.
 
-The name **AT** comes from IBM's second-generation PC, the IBM PC/AT, where AT stands for "Advanced Technology." **ATX** (Advanced Technology eXtended) is the modern, extended successor to the AT standard. In addition to physical dimensions and mounting, ATX standardizes the PSU rails presented to the board: **+12 V**, **+5 V**, **+3.3 V**, **−12 V** (mainly for legacy support), and **+5 VSB** (standby power, so components like the real-time clock remain active when the system is powered off). Modern motherboards then use onboard voltage regulators to derive the lower voltages actually used by the CPU, DRAM, chipset, and other components. The main board connector is 24-pin; an additional 4- or 8-pin EPS connector delivers a stable +12 V feed directly to the CPU power circuitry.
+The name **AT** comes from IBM's second-generation PC, the IBM PC/AT, where AT stands for "Advanced Technology." **ATX** (Advanced Technology eXtended) is the modern, extended successor to the AT standard. In addition to physical dimensions and mounting, ATX standardizes the PSU rails presented to the board: **+12 V**, **+5 V**, **+3.3 V**, **−12 V** (mainly for legacy support), and **+5 VSB** (standby power, which keeps the power button and Wake-on-LAN working while the system is off). A coin cell on the board keeps the real-time clock running when the machine is unplugged. Modern motherboards then use onboard voltage regulators to derive the lower voltages actually used by the CPU, DRAM, chipset, and other components. The main board connector is 24-pin; an additional 4- or 8-pin EPS connector delivers a stable +12 V feed directly to the CPU power circuitry.
 
 <HistoricalNote title="Why ATX Replaced AT (1995)">
-The ATX specification was published by Intel in 1995 to replace the aging AT form factor inherited from IBM's PC/AT (1984). AT-era motherboards had two fundamental problems: the power supply delivered voltage to the board even when the machine appeared to be "off" (making software-controlled shutdown impossible), and the CPU socket sat directly in front of the expansion slots (blocking airflow and making cooler installation awkward). ATX moved the CPU to the upper-left corner away from the slots, introduced a standby voltage rail so the OS could trigger a software shutdown, and standardized the rear I/O cutout so that cases and motherboards from different vendors were mechanically interchangeable. Nearly every desktop PC and server motherboard manufactured in the 30 years since has been ATX-compatible.
+The ATX specification was published by Intel in 1995 to replace the aging AT form factor inherited from IBM's PC/AT (1984). AT-era motherboards had two fundamental problems: the front power button switched mains power at the supply itself (making software-controlled shutdown impossible), and the CPU socket sat directly in front of the expansion slots (blocking airflow and making cooler installation awkward). ATX moved the CPU to the upper-left corner away from the slots, introduced a standby voltage rail so the OS could trigger a software shutdown, and standardized the rear I/O cutout so that cases and motherboards from different vendors were mechanically interchangeable. Most desktop boards sold since follow ATX or one of its smaller derivatives, although many servers and OEM business machines use their own layouts.
 </HistoricalNote>
 
 Common motherboard **form factors**, such as Extended ATX (E-ATX), ATX, microATX, and Mini-ITX, scale down slot count and header real estate as they shrink, so choosing smaller always trades expansion and sometimes ease of building for footprint. 
@@ -135,7 +135,7 @@ The naming of DDR memory modules can be confusing at first glance. For example, 
 <Aside type="note" title="SDR vs DDR vs QDR">
 **Single Data Rate (SDR)** RAM is largely obsolete in modern computing. It was common in the late 1990s and early 2000s (think Intel Pentium III/IV era) but has been replaced by Double Data Rate (DDR) RAM and its successors (DDR2, DDR3, DDR4, DDR5) due to significantly higher performance and efficiency. SDR RAM operates at much lower speeds, transferring data only on one edge of the clock signal, while DDR RAM transfers data on both edges, effectively doubling the data rate.
 
-**Quad Data Rate (QDR)** RAM transfers data on both the rising and falling edges of the clock cycle for both input and output, effectively quadrupling the data rate relative to SDR for the same clock speed. It's primarily used in specialized, high-performance applications rather than consumer PCs.
+**Quad Data Rate (QDR)** is a static RAM (SRAM) design with separate input and output ports, each transferring on both the rising and falling edges of the clock, which quadruples the data rate relative to SDR at the same clock speed. It appears in specialized hardware such as network equipment rather than in consumer PCs.
 
 import SDRDDRQDRmage from './hardware-components/SDR_DDR_QDR.png';
 
@@ -160,7 +160,7 @@ import DDRComparisonImage from './hardware-components/DDR-memory-comparison.png'
 
 <FigureWithCaption src={DDRComparisonImage} caption="Desktop DDR Memory Comparison by Martin Iturbide, Public domain, via Wikimedia Commons" imageHeight="h-40"/>
 
-Laptop RAM (commonly called SO-DIMM) is physically smaller than desktop DIMMs and often operates at lower voltages to save power and reduce heat. For example, DDR4 laptop memory typically runs at 1.2V, while DDR5 SO-DIMMs may use even less. Always check both the form factor and voltage requirements when upgrading laptop memory, as using the wrong type or voltage can prevent the system from booting or cause instability.
+Laptop RAM (commonly called SO-DIMM) is physically smaller than desktop DIMMs, so neither fits the other's slot. Within a generation the standard voltage is the same for both: 1.2 V for DDR4 and 1.1 V for DDR5. Older machines may call for a low-voltage variant such as DDR3L. Check the form factor, generation, and voltage before upgrading, because the wrong module can prevent the system from booting or cause instability.
 
 import DDR5LImage from './hardware-components/ddr5l.png';
 
@@ -168,9 +168,9 @@ import DDR5LImage from './hardware-components/ddr5l.png';
 
 Capacity planning follows workload: 16-32 GB for general use, 32-64 GB for heavy creative or virtualization tasks, and more for specialized servers.
 
-**Error-Correcting Code (ECC)** memory adds extra bits to detect and correct single-bit errors caused by cosmic rays or electrical noise. Most mainstream consumer desktops do not support ECC, though some AMD consumer platforms can use **unbuffered ECC** (also called **ECC UDIMM**, a standard desktop-style ECC module that connects directly to the memory controller without an extra register chip) if the CPU, motherboard, and firmware all support it. Workstation-class and server platforms are much more likely to support ECC officially, and servers often add support for **Registered DIMMs (RDIMMs)**, which place a register buffer between the memory controller and the DRAM chips so the system can drive more modules and larger capacities reliably. If you are speccing a machine that will run unattended for long periods or store data that must not be silently corrupted, confirm ECC support in the CPU and motherboard documentation before purchasing. The server and data center lecture covers ECC in more depth.
+**Error-Correcting Code (ECC)** memory adds extra bits to detect and correct single-bit errors caused by cosmic rays or electrical noise. Most mainstream consumer desktops do not support ECC, though some AMD consumer platforms can use **unbuffered ECC** (also called **ECC UDIMM**, a standard desktop-style ECC module that connects directly to the memory controller without an extra register chip) if the CPU, motherboard, and firmware all support it. Workstation-class and server platforms are much more likely to support ECC officially, and servers often add support for **Registered DIMMs (RDIMMs)**, which place a register buffer between the memory controller and the DRAM chips so the system can drive more modules and larger capacities reliably. If you are speccing a machine that will run unattended for long periods or store data that must not be silently corrupted, confirm ECC support in the CPU and motherboard documentation before purchasing. DDR5's built-in on-die ECC is not the same thing: it corrects errors inside each memory chip but does not protect data on its way to the CPU. The On-Premises Infrastructure and Data Center Architecture lecture covers ECC in more depth.
 
-**Unified Memory Architecture (UMA)** is found in SoC-based systems such as Apple M-series and AMD APUs, where the CPU and GPU share a single physical memory pool rather than having separate pools. Because there is no separate VRAM, data does not need to be copied between memory pools before the GPU can process it, which reduces latency and improves efficiency for graphics and AI tasks. The trade-off is that GPU workloads consume memory that would otherwise be available to the CPU, and since memory is soldered, total capacity is fixed at purchase.
+**Unified Memory Architecture (UMA)** is found in designs such as Apple M-series and AMD APUs, where the CPU and GPU share a single physical memory pool rather than having separate pools. Because there is no separate VRAM, data does not need to be copied between memory pools before the GPU can process it, which reduces latency and improves efficiency for graphics and AI tasks. The trade-off is that GPU workloads consume memory that would otherwise be available to the CPU, and where memory is soldered or mounted on the package, total capacity is fixed at purchase.
 
 A few configuration guidelines to follow for reliable performance:
 
@@ -237,15 +237,15 @@ The table below compares representative peak theoretical speeds of common interf
 |---|---|---|
 | SATA | 6 Gb/s | SATA III link |
 | SAS | 24 Gb/s | SAS-4, per lane |
-| NVMe SSD | 128 Gb/s | PCIe 5.0 x4 SSD link, bidirectional raw aggregate |
+| NVMe SSD | 128 Gb/s | PCIe 5.0 x4 SSD link, one direction raw |
 | PCI Express slot | 512 Gb/s | PCIe 5.0 x16 slot, one direction raw |
-| USB4 / Thunderbolt | 80 Gb/s | USB4 v2 / Thunderbolt 5 peak mode |
-| HDMI | 48 Gb/s | HDMI 2.1 FRL |
-| Ethernet | 400 Gb/s | 400GbE link |
+| USB4 / Thunderbolt | 80 Gb/s | USB4 v2 / Thunderbolt 5 symmetric mode |
+| HDMI | 96 Gb/s | HDMI 2.2 with an Ultra96 cable |
+| Ethernet | 1.6 Tb/s | 1.6TbE link |
 | Wi-Fi | 46 Gb/s | Wi-Fi 7 theoretical maximum, top-end configuration |
 | Bluetooth | 3 Mb/s | Bluetooth Classic EDR class; BLE is lower |
-| Cellular | 1 Gb/s | LTE Advanced Pro class, theoretical peak |
-| DRAM | 384 Gb/s | DDR5-6000 dual-channel desktop memory, theoretical peak |
+| Cellular | 3 Gb/s | LTE Advanced Pro class, theoretical peak |
+| DRAM | 768 Gb/s | DDR5-6000 dual-channel desktop memory, theoretical peak |
 
 When selecting or configuring interfaces, keep these in mind:
 
@@ -280,7 +280,7 @@ Plan early so cable routing, thermals, and lane allocation reinforce rather than
 When configuring storage, follow these guidelines:
 
 - Use an NVMe drive for OS, apps, and I/O-intensive workloads, and optional SATA/HDD for bulk media or backups.
-- Enable TRIM (modern OSes do this by default) to sustain SSD write performance.
+- Check that TRIM is enabled (many operating systems turn it on by default, but not all) to sustain SSD write performance.
 - Monitor key SMART attributes (reallocated sector count, media errors) and act on trends, not isolated single values.
 - Verify heatspreaders or board-side M.2 shields fit with your chosen drives.
 - In small ITX builds, prefer single-sided M.2 SSDs and low-profile cables to reduce clutter.
@@ -321,9 +321,9 @@ Ensure the PSU has sufficient headroom before adding a second accelerator, and k
 
 ## Power, Cooling, and Firmware
 
-All the components you have selected only deliver sustained performance when electrical power is stable, heat is removed efficiently, and low-level firmware is configured sensibly. In 2025, **ATX 3.x** power supplies are increasingly recommended for new builds with high-end GPUs because they are designed to tolerate larger transient loads cleanly. 
+All the components you have selected only deliver sustained performance when electrical power is stable, heat is removed efficiently, and low-level firmware is configured sensibly. **ATX 3.x** power supplies are increasingly recommended for new builds with high-end GPUs because they are designed to tolerate larger transient loads cleanly. 
 
-A **power supply unit (PSU)** converts wall AC into regulated DC rails and exposes the 24-pin ATX connector for the board, one or two 8-pin EPS connectors for CPU power, and PCIe leads for GPUs. 
+A **power supply unit (PSU)** converts wall AC into regulated DC rails and exposes the 24-pin ATX connector for the board, one or two 8-pin EPS connectors for CPU power, and PCIe leads for GPUs (on ATX 3.1 units, often the 16-pin 12V-2x6 connector). 
 
 The **ATX connector** is the standard 24-pin plug that powers the motherboard; **EPS** is a similar standard for CPU power. Choose wattage by adding the realistic maximum draw for CPU and GPU, then adding about 30-40% headroom to keep the PSU in an efficient, quiet range; favor reputable models with robust protections and an 80 Plus rating. Modular PSUs make upgrades and repairs easier, reducing e-waste.
 
@@ -343,9 +343,9 @@ For reliable, efficient operation:
 - Prefer modular, repairable PSUs and coolers to reduce e-waste and support sustainability.
 
 <Aside type="tip" icon="star" title="Example: PSU Sizing, ATX 3.1, and 80PLUS">
-Suppose your CPU peaks near 125 W and your GPU near 350 W (a common value for recent high-end cards). Add 60 W for the board, drives, and fans to estimate ~535 W under combined load. Adding 40% headroom suggests a PSU around 750 W; for a modern GPU build, an ATX 3.x model is a strong choice because it is designed for large transient loads. This keeps fan noise low, leaves upgrade room, and improves compatibility with newer GPUs.
+Suppose your CPU's peak draw (not its TDP) is near 125 W and your GPU's near 350 W (a common value for recent high-end cards). Add 60 W for the board, drives, and fans to estimate ~535 W under combined load. Adding 40% headroom suggests a PSU around 750 W; for a modern GPU build, an ATX 3.x model is a strong choice because it is designed for large transient loads. This keeps fan noise low, leaves upgrade room, and improves compatibility with newer GPUs.
 
-When choosing a power supply, look for the [**80 PLUS**](https://en.wikipedia.org/wiki/80_Plus) efficiency label. These ratings mean the PSU wastes less power as heat and is more reliable and quieter under load. For most builds, 80 Plus Gold is a sweet spot for efficiency and value. In UEFI, set case fans to ramp with CPU temperature and keep idle near 30-40% duty for quiet operation.
+When choosing a power supply, look for the [**80 PLUS**](https://en.wikipedia.org/wiki/80_Plus) efficiency label. These ratings certify efficiency, so a higher tier wastes less power as heat. They do not certify reliability or noise; judge those from reviews and the warranty. For most builds, 80 Plus Gold is a sweet spot for efficiency and value. In UEFI, set case fans to ramp with CPU temperature and keep idle near 30-40% duty for quiet operation.
 
 import D80PlusImage from './hardware-components/80PLUS.png';
 
@@ -379,9 +379,9 @@ Knowing how to diagnose and repair hardware is a core sysadmin skill. Before ord
 
 **Per-OS diagnostic entry points**
 
-- **macOS**: Run [Apple Diagnostics](https://support.apple.com/en-us/HT202731) at startup; review logs in the Console app.
+- **macOS**: Run [Apple Diagnostics](https://support.apple.com/en-us/102550) at startup; review logs in the Console app.
 - **Windows**: Use Performance Monitor, Windows Memory Diagnostic, and `chkdsk` for disk checks.
-- **Linux**: Review `dmesg`, kernel logs in `/var/log`, and the Red Hat [hardware troubleshooting guide](https://www.redhat.com/sysadmin/troubleshooting-hardware-problems-linux).
+- **Linux**: Review `dmesg`, kernel messages from the journal (`journalctl -k`), and the Red Hat [hardware troubleshooting guide](https://www.redhat.com/en/blog/troubleshooting-hardware-problems-linux).
 
 **Diagnostic tools**
 
@@ -391,7 +391,7 @@ Knowing how to diagnose and repair hardware is a core sysadmin skill. Before ord
 | [Prime95](https://www.mersenne.org/download/) | CPU stability and thermal stress test |
 | [smartmontools / S.M.A.R.T.](https://www.smartmontools.org/) | Drive health monitoring (HDD and SSD) |
 | AIDA64 | System information, hardware sensor monitoring, stability tests |
-| Vendor tools | Most server vendors (Dell iDRAC, HP iLO) ship their own diagnostic suites |
+| Server management controllers (Dell iDRAC, HPE iLO) | Hardware health and event logs, reachable even when the OS is down |
 
 **General approach**: check logs, note any diagnostic LED codes or beep codes at POST, measure temperatures and utilization, inspect for physical damage and loose connections, then use the tools above to isolate the failing component. Always start by verifying the basics (power, seating, and connections) before running software diagnostics.
 
@@ -404,11 +404,11 @@ Building a computer is a process where careful planning and methodical steps pay
 <Steps>
 1. **Breadboard Test (Outside the Case)**
 
-      Install the CPU, one stick of memory, and (if needed) the GPU on the motherboard outside the case. Connect the power supply and monitor. Power on to check for a successful POST (Power-On Self-Test) and display output. This step ensures your core parts work before you commit to full assembly.
+      Install the CPU and its cooler (with the fan plugged into the CPU fan header), one stick of memory, and (if needed) the GPU on the motherboard outside the case. Connect the power supply and monitor. Power on to check for a successful POST (Power-On Self-Test) and display output. This step ensures your core parts work before you commit to full assembly.
 
 2. **Install in the Case**
 
-      Mount the motherboard on the correct standoffs, install the I/O shield if needed, and route the main power cables (24-pin ATX, 8-pin EPS for CPU). Connect front-panel connectors (power switch, reset, LEDs) as shown in the manual. Install storage drives and any additional cards.
+      Fit the I/O shield into the case first if the board needs a separate one, then mount the motherboard on the correct standoffs and route the main power cables (24-pin ATX, 8-pin EPS for CPU). Connect front-panel connectors (power switch, reset, LEDs) as shown in the manual. Install storage drives and any additional cards.
 
 3. **Cable Management and Final Checks**
 
@@ -432,7 +432,7 @@ Misplaced standoffs can short traces on the underside of the motherboard; instal
 
 The lecture traces a path from the platform decision outward through every other constraint. Choosing a CPU and motherboard locks in the socket, the memory generation, and the primary PCIe lanes; every later choice must fit inside that envelope. The case and form factor then enforce the physical limits: cooler height, GPU length, radiator mounting, and cable routing all become first-class variables that interact with thermals. Memory must be installed in the right slots for dual-channel operation, and its rated speed is only realized after enabling XMP or EXPO in UEFI. Storage planning requires reading the board manual carefully because NVMe slots share lanes with PCIe or SATA connectors in ways that are not visible from the slot count alone. The PSU must cover realistic peak draw with headroom, and the firmware must be configured deliberately rather than left at factory defaults.
 
-To see how these layers interact in practice, consider spec-ing a machine for virtualization workloads. You start by confirming that the CPU supports hardware virtualization extensions (VT-x or AMD-V) and that the board supports ECC memory, both verified in the CPU and motherboard documentation before purchase. You select a case and cooler combination that can sustain continuous load without thermal throttling, noting the cooler height limit against your memory sticks. You populate ECC UDIMMs in the dual-channel slots the manual specifies, then enable EXPO after a clean first boot. You verify that the M.2 slot you need for the OS drive does not disable a SATA port you depend on for secondary storage. Before installing any software, you run a memory test, check temperatures under synthetic CPU load, and take a SMART baseline on every drive. Only after all of that do you enable the virtualization extensions in UEFI and install a hypervisor.
+To see how these layers interact in practice, consider spec-ing a machine for virtualization workloads. You start by confirming that the CPU supports hardware virtualization extensions (VT-x or AMD-V) and that the board supports ECC memory, both verified in the CPU and motherboard documentation before purchase. You select a case and cooler combination that can sustain continuous load without thermal throttling, noting the cooler height limit against your memory sticks. You populate ECC UDIMMs in the dual-channel slots the manual specifies, then enable EXPO after a clean first boot if the kit has a profile. You verify that the M.2 slot you need for the OS drive does not disable a SATA port you depend on for secondary storage. Before installing any software, you run a memory test, check temperatures under synthetic CPU load, and take a SMART baseline on every drive. Only after all of that do you enable the virtualization extensions in UEFI and install a hypervisor.
 
 That preparation is the difference between a server that runs reliably for years and one that fails silently at an inconvenient hour. A premium memory kit left at default speeds looks like a capacity problem but is a configuration problem. A PSU running near its rated maximum heats the case and shortens component life. An M.2 slot sharing lanes with the GPU shows up as a storage bottleneck only under mixed workloads. Knowing the hardware layer well enough to catch these issues before they become incidents is what makes the difference between reactive and preventive administration. The next lecture on virtualization picks up exactly where this one leaves off: with a stable physical platform and hardware virtualization extensions enabled in UEFI, you will see how a hypervisor divides that single machine into multiple isolated guests.
 
@@ -441,5 +441,5 @@ That preparation is the difference between a server that runs reliably for years
 - <a href="https://www.youtube.com/watch?v=fpnE6UAfbtU" target="_blank" rel="noopener noreferrer">Crash Course Computer Science #6: Registers and RAM (YouTube)</a>
 - <a href="https://www.youtube.com/watch?v=FZGugFqdr60" target="_blank" rel="noopener noreferrer">Crash Course Computer Science #7: The CPU (YouTube)</a>
 - <a href="https://www.youtube.com/watch?v=rtAlC5J1U40" target="_blank" rel="noopener noreferrer">Crash Course Computer Science #9: Advanced CPU Designs (YouTube)</a>
-- <a href="https://www.tomshardware.com/reviews/motherboard-parts-explained,5669.html" target="_blank" rel="noopener noreferrer">Motherboard Parts and Their Functions (Tom's Hardware)</a>
-- <a href="https://www.redhat.com/sysadmin/troubleshooting-hardware-problems-linux" target="_blank" rel="noopener noreferrer">Troubleshooting hardware problems in Linux (Red Hat Enable Sysadmin)</a>
+- <a href="https://www.tomshardware.com/pc-components/motherboards/modern-motherboard-features-explained-connectors-headers-ports-and-chipsets-decoded" target="_blank" rel="noopener noreferrer">Modern Motherboard Features Explained (Tom's Hardware)</a>
+- <a href="https://www.redhat.com/en/blog/troubleshooting-hardware-problems-linux" target="_blank" rel="noopener noreferrer">Troubleshooting hardware problems in Linux (Red Hat Enable Sysadmin)</a>
